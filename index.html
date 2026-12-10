@@ -1,0 +1,2895 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plot Twist: You're the PM!</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #87ceeb;
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #111827;
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    /* Top HUD: minimal beat counter, timer, and status flags */
+    #top-hud {
+      position: fixed;
+      top: 16px;
+      left: 18px;
+      right: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .hud-group {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .hud-pill {
+      background: #181a20;
+      color: #f3f4f6;
+      border: 2px solid #e5e7eb;
+      box-shadow: 3px 3px 0 #0b0c0f;
+      padding: 5px 11px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
+    .hud-pill.muted-pill {
+      background: #dc2626;
+      border-color: #ffffff;
+    }
+
+    .hud-pill.timer-pill {
+      font-variant-numeric: tabular-nums;
+      font-size: 15px;
+      background: #111827;
+      color: #facc15;
+    }
+
+    .hud-pill.timer-pill.warning {
+      background: #dc2626;
+      color: #ffffff;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Presenter notes box (toggled with N) */
+    #presenter-notes {
+      position: fixed;
+      top: 56px;
+      left: 18px;
+      max-width: 520px;
+      background: #fef08a;
+      color: #111827;
+      border: 2px solid #111827;
+      box-shadow: 4px 4px 0 #111827;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.4;
+      z-index: 25;
+      pointer-events: none;
+    }
+
+    #presenter-notes-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #713f12;
+      margin-bottom: 2px;
+      display: block;
+    }
+
+    /* Vote controls bar (only visible in Beat 5) */
+    #vote-bar {
+      position: fixed;
+      bottom: 142px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      z-index: 22;
+      max-width: 92vw;
+    }
+
+    .vote-btn {
+      background: #ffffff;
+      color: #111827;
+      border: 2px solid #111827;
+      box-shadow: 3px 3px 0 #111827;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .vote-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 #111827;
+    }
+
+    .vote-btn .key-tag {
+      background: #111827;
+      color: #ffffff;
+      padding: 1px 6px;
+      font-size: 12px;
+    }
+
+    .vote-btn.undo-btn {
+      background: #e5e7eb;
+    }
+
+    /* Subtitle-style Caption Box */
+    #caption-wrap {
+      position: fixed;
+      bottom: 26px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(920px, calc(100vw - 40px));
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    #caption-box {
+      position: relative;
+      background: #16181d;
+      color: #ffffff;
+      border: 3px solid #f3f4f6;
+      box-shadow: 6px 6px 0 #090a0d;
+      padding: 20px 26px 18px;
+      min-height: 82px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    #speaker-tag {
+      position: absolute;
+      top: -16px;
+      left: 18px;
+      background: #334155;
+      color: #ffffff;
+      border: 2px solid #f3f4f6;
+      box-shadow: 3px 3px 0 #090a0d;
+      padding: 3px 12px;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    #caption-text {
+      font-size: clamp(20px, 2.5vw, 31px);
+      font-weight: 700;
+      line-height: 1.32;
+      color: #ffffff;
+      flex: 1;
+    }
+
+    #next-indicator {
+      font-size: 13px;
+      font-weight: 800;
+      color: #facc15;
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+      align-self: flex-end;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    #next-indicator.ready {
+      opacity: 1;
+    }
+
+    /* Standby shortcut legend (only visible before Beat 1 starts) */
+    #standby-shortcuts {
+      position: fixed;
+      bottom: 120px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #16181d;
+      color: #d1d5db;
+      border: 2px solid #9ca3af;
+      box-shadow: 4px 4px 0 #090a0d;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      z-index: 19;
+      pointer-events: none;
+    }
+
+    /* End Card Overlay (Beat 10 finale) */
+    #end-card {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.88);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+      padding: 24px;
+    }
+
+    #end-card-panel {
+      background: #facc15;
+      color: #111827;
+      border: 4px solid #111827;
+      box-shadow: 10px 10px 0 #000000;
+      padding: 32px 38px;
+      max-width: 900px;
+      width: 100%;
+      text-align: center;
+    }
+
+    #end-card-badge {
+      display: inline-block;
+      background: #dc2626;
+      color: #ffffff;
+      border: 2px solid #111827;
+      padding: 4px 12px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    #end-card-title {
+      font-size: clamp(30px, 4.4vw, 50px);
+      font-weight: 900;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+
+    #end-card-tagline {
+      font-size: clamp(17px, 2vw, 23px);
+      font-weight: 800;
+      color: #1f2937;
+      margin-bottom: 10px;
+    }
+
+    #end-card-welcome {
+      font-size: clamp(15px, 1.45vw, 17px);
+      font-weight: 700;
+      color: #111827;
+      background: #fef08a;
+      border: 2px solid #111827;
+      display: inline-block;
+      padding: 7px 16px;
+      margin-bottom: 16px;
+    }
+
+    #agile-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .agile-pill {
+      background: #111827;
+      color: #ffffff;
+      border: 2px solid #111827;
+      padding: 4px 11px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+
+    #tools-section-label {
+      font-size: 12px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #374151;
+      margin-bottom: 10px;
+    }
+
+    #tools-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    @media (max-width: 680px) {
+      #tools-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .tool-tile {
+      background: #ffffff;
+      border: 2px solid #111827;
+      box-shadow: 4px 4px 0 #111827;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tool-icon {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+    }
+
+    .tool-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: #111827;
+      line-height: 1.15;
+    }
+
+    .tool-role {
+      font-size: 11px;
+      font-weight: 700;
+      color: #4b5563;
+      line-height: 1.2;
+      margin-top: 2px;
+    }
+
+    #end-card-hint {
+      font-size: 13px;
+      font-weight: 700;
+      color: #374151;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <div id="top-hud">
+    <div class="hud-group">
+      <div id="beat-badge" class="hud-pill">Standby</div>
+      <div id="low-badge" class="hud-pill hidden">LOW</div>
+      <div id="mute-badge" class="hud-pill muted-pill hidden">BISU</div>
+    </div>
+    <div class="hud-group">
+      <div id="timer-badge" class="hud-pill timer-pill hidden">06:00</div>
+    </div>
+  </div>
+
+  <div id="presenter-notes" class="hidden">
+    <span id="presenter-notes-label">Catatan Presenter</span>
+    <div id="presenter-notes-text"></div>
+  </div>
+
+  <div id="vote-bar" class="hidden">
+    <button class="vote-btn" data-vote="0"><span class="key-tag">1</span> AI Assistant</button>
+    <button class="vote-btn" data-vote="1"><span class="key-tag">2</span> Deadline Reminder</button>
+    <button class="vote-btn" data-vote="2"><span class="key-tag">3</span> Calendar Integration</button>
+    <button class="vote-btn" data-vote="3"><span class="key-tag">4</span> Custom Themes</button>
+    <button class="vote-btn undo-btn" id="undo-vote-btn"><span class="key-tag">Backspace</span> Batal</button>
+  </div>
+
+  <div id="standby-shortcuts">
+    Klik / Spasi: Mulai &nbsp;|&nbsp; Panah Kiri: Ulang &nbsp;|&nbsp; N: Catatan &nbsp;|&nbsp; T: Timer &nbsp;|&nbsp; M: Bisu &nbsp;|&nbsp; L: Ringan &nbsp;|&nbsp; F: Layar Penuh &nbsp;|&nbsp; R: Reset
+  </div>
+
+  <div id="caption-wrap">
+    <div id="caption-box">
+      <div id="speaker-tag" class="hidden">Narator</div>
+      <div id="caption-text">Klik atau tekan Spasi untuk mulai.</div>
+      <div id="next-indicator" class="ready">LANJUT &#9654;</div>
+    </div>
+  </div>
+
+  <div id="end-card" class="hidden">
+    <div id="end-card-panel">
+      <div id="end-card-badge">GDGOC &middot; Path PM</div>
+      <h1 id="end-card-title">Plot Twist: You're the PM!</h1>
+      <p id="end-card-tagline">No experience? No problem. Let's make things happen.</p>
+      <div id="end-card-welcome">Kamu nggak mulai sendirian—bareng GDGOC, ini langkah awalmu jadi Project Manager.</div>
+
+      <div id="tools-section-label">Yang Bakal Kita Pelajari (Sneak Peek)</div>
+      <div id="agile-strip">
+        <span class="agile-pill">Prinsip Agile</span>
+        <span class="agile-pill">User Research</span>
+        <span class="agile-pill">Prioritization</span>
+        <span class="agile-pill">Sprint &amp; Review</span>
+      </div>
+
+      <div id="tools-section-label">Tools yang Bakal Kamu Pake</div>
+      <div id="tools-grid">
+        <div class="tool-tile">
+          <svg class="tool-icon" viewBox="0 0 36 36" aria-hidden="true">
+            <rect x="2" y="2" width="32" height="32" rx="6" fill="#ffd02f" stroke="#111827" stroke-width="2"/>
+            <path d="M9 26V10l5 4-2 12H9zm7 0l2-16 5 4-4 12h-3zm6 0l4-12 3 2-4 10h-3z" fill="#050038"/>
+          </svg>
+          <div>
+            <div class="tool-name">Miro</div>
+            <div class="tool-role">Product Planning &amp; Roadmap</div>
+          </div>
+        </div>
+        <div class="tool-tile">
+          <svg class="tool-icon" viewBox="0 0 36 36" aria-hidden="true">
+            <rect x="2" y="2" width="32" height="32" rx="6" fill="#0079bf" stroke="#111827" stroke-width="2"/>
+            <rect x="8" y="8" width="8" height="19" rx="2" fill="#ffffff"/>
+            <rect x="20" y="8" width="8" height="12" rx="2" fill="#ffffff"/>
+          </svg>
+          <div>
+            <div class="tool-name">Trello</div>
+            <div class="tool-role">Task Management</div>
+          </div>
+        </div>
+        <div class="tool-tile">
+          <svg class="tool-icon" viewBox="0 0 36 36" aria-hidden="true">
+            <rect x="2" y="2" width="32" height="32" rx="6" fill="#f3f4f6" stroke="#111827" stroke-width="2"/>
+            <rect x="10" y="6" width="8" height="8" rx="4" fill="#f24e1e"/>
+            <rect x="18" y="6" width="8" height="8" rx="4" fill="#ff7262"/>
+            <rect x="10" y="14" width="8" height="8" rx="4" fill="#a259ff"/>
+            <circle cx="22" cy="18" r="4" fill="#1abcfe"/>
+            <path d="M10 26a4 4 0 0 1 4-4h4v4a4 4 0 0 1-8 0z" fill="#0acf83"/>
+          </svg>
+          <div>
+            <div class="tool-name">Figma</div>
+            <div class="tool-role">Design Collaboration</div>
+          </div>
+        </div>
+        <div class="tool-tile">
+          <svg class="tool-icon" viewBox="0 0 36 36" aria-hidden="true">
+            <rect x="2" y="2" width="32" height="32" rx="6" fill="#5865f2" stroke="#111827" stroke-width="2"/>
+            <path d="M24 12c-1.8-.8-3.6-1.2-3.6-1.2l-.4.8c1.5.4 2.4 1 2.4 1s-2-1-4.4-1-4.4 1-4.4 1 .9-.6 2.4-1l-.4-.8s-1.8.4-3.6 1.2c0 0-2 3.4-2 9.4 0 0 1.2 2 4.3 2.1l.9-1.2c-1.4-.4-2.1-1.2-2.1-1.2s2.2 1.2 4.9 1.2 4.9-1.2 4.9-1.2-.7.8-2.1 1.2l.9 1.2c3.1-.1 4.3-2.1 4.3-2.1 0-6-2-9.4-2-9.4z" fill="#ffffff"/>
+            <circle cx="14.6" cy="18.2" r="1.7" fill="#5865f2"/>
+            <circle cx="21.4" cy="18.2" r="1.7" fill="#5865f2"/>
+          </svg>
+          <div>
+            <div class="tool-name">Discord</div>
+            <div class="tool-role">Communication</div>
+          </div>
+        </div>
+        <div class="tool-tile">
+          <svg class="tool-icon" viewBox="0 0 36 36" aria-hidden="true">
+            <rect x="2" y="2" width="32" height="32" rx="6" fill="#ffffff" stroke="#111827" stroke-width="2"/>
+            <circle cx="10.5" cy="25.5" r="3.2" fill="#e37400"/>
+            <rect x="15.2" y="15" width="5.4" height="13.5" rx="2.7" fill="#f9ab00"/>
+            <rect x="22.8" y="8" width="5.4" height="20.5" rx="2.7" fill="#f9ab00"/>
+          </svg>
+          <div>
+            <div class="tool-name">Google Analytics</div>
+            <div class="tool-role">Data &amp; Feedback</div>
+          </div>
+        </div>
+        <div class="tool-tile">
+          <svg class="tool-icon" viewBox="0 0 36 36" aria-hidden="true">
+            <rect x="2" y="2" width="32" height="32" rx="6" fill="#7248b9" stroke="#111827" stroke-width="2"/>
+            <circle cx="11.5" cy="12" r="1.8" fill="#ffffff"/>
+            <rect x="15.5" y="10.8" width="11" height="2.4" rx="1" fill="#ffffff"/>
+            <circle cx="11.5" cy="18" r="1.8" fill="#ffffff"/>
+            <rect x="15.5" y="16.8" width="11" height="2.4" rx="1" fill="#ffffff"/>
+            <circle cx="11.5" cy="24" r="1.8" fill="#ffffff"/>
+            <rect x="15.5" y="22.8" width="11" height="2.4" rx="1" fill="#ffffff"/>
+          </svg>
+          <div>
+            <div class="tool-name">Google Form</div>
+            <div class="tool-role">Data &amp; Feedback</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="end-card-hint">Tekan R untuk mulai ulang &middot; Panah Kiri untuk kembali ke adegan</div>
+    </div>
+  </div>
+
+  <script src="three.min.js"></script>
+  <script>
+    /* =========================================================================
+     * 1. STORY DATA (Editable without touching the 3D engine or beat player)
+     * ========================================================================= */
+    const STORY_META = {
+      title: "Plot Twist: You're the PM!",
+      tagline: "No experience? No problem. Let's make things happen.",
+      totalMinutes: 6
+    };
+
+    const SPEAKER_STYLES = {
+      "Narator":   { bg: "#334155", fg: "#ffffff", pitch: 380 },
+      "Azka":      { bg: "#2563eb", fg: "#ffffff", pitch: 440 },
+      "Rio":       { bg: "#dc2626", fg: "#ffffff", pitch: 540 },
+      "Salsa":     { bg: "#16a34a", fg: "#ffffff", pitch: 580 },
+      "Dimas":     { bg: "#0284c7", fg: "#ffffff", pitch: 460 },
+      "Nabila":    { bg: "#9333ea", fg: "#ffffff", pitch: 610 },
+      "Mahasiswa": { bg: "#ca8a04", fg: "#ffffff", pitch: 340 }
+    };
+
+    const VOTE_CARDS_DATA = [
+      {
+        title: "AI Assistant",
+        owner: "Rio",
+        color: "#dc2626",
+        verdict: "Keren sih. Tapi nggak dibutuhin.",
+        verdictColor: "#ea580c"
+      },
+      {
+        title: "Deadline Reminder",
+        owner: "Salsa",
+        color: "#16a34a",
+        verdict: "Pas banget sama masalahnya.",
+        verdictColor: "#16a34a"
+      },
+      {
+        title: "Calendar Integration",
+        owner: "Dimas",
+        color: "#0284c7",
+        verdict: "Lumayan ngebantu.",
+        verdictColor: "#0284c7"
+      },
+      {
+        title: "Custom Themes",
+        owner: "Nabila",
+        color: "#9333ea",
+        verdict: "Nanti aja kalau sempet.",
+        verdictColor: "#64748b"
+      }
+    ];
+
+    const STAIR_BLOCKS_DATA = [
+      "Understand: masalah aslinya apa?",
+      "Prioritize: mana yang dibangun duluan?",
+      "Align: semua udah satu arah belum?"
+    ];
+
+    const PM_TOOLS_DATA = [
+      { name: "Miro", role: "Planning & Roadmap", bg: "#ffd02f", fg: "#050038", glyph: "miro" },
+      { name: "Trello", role: "Task Management", bg: "#0079bf", fg: "#ffffff", glyph: "trello" },
+      { name: "Figma", role: "Design Collab", bg: "#1e293b", fg: "#ffffff", glyph: "figma" },
+      { name: "Discord", role: "Communication", bg: "#5865f2", fg: "#ffffff", glyph: "discord" },
+      { name: "Google Analytics", role: "Data & Feedback", bg: "#ffffff", fg: "#111827", glyph: "ga" },
+      { name: "Google Form", role: "Data & Feedback", bg: "#7248b9", fg: "#ffffff", glyph: "gform" }
+    ];
+
+    const AGILE_PEEK_DATA = [
+      { title: "Prinsip Agile", sub: "Kerja bertahap & adaptif", color: "#2563eb" },
+      { title: "User Research", sub: "Tanya masalah sebelum bikin", color: "#16a34a" },
+      { title: "Prioritization", sub: "Pilih mana yang penting dulu", color: "#eab308" },
+      { title: "Sprint & Review", sub: "Cek bareng tim tiap minggu", color: "#dc2626" }
+    ];
+
+    /*
+     * Each beat runs its `cues` automatically by timestamp (`at` in seconds),
+     * then idles until the presenter clicks or presses Space / Right arrow.
+     * Beats 1-10 = Storytelling, Beat 11 = Post-story GDGOC & Sneak Peek.
+     */
+    const beats = [
+      {
+        id: 1,
+        title: "Cold open",
+        presenterNote: "Mulai santai dan datar. Beri jeda pas badge PM jatuh ke kepala Azka.",
+        scenePreset: "coldOpen",
+        cues: [
+          {
+            at: 0.0,
+            speaker: "Narator",
+            text: "Di kota ini, jangan pernah keceplosan bilang 'biar aku yang urus'.",
+            camera: "plazaMedium",
+            speakerId: null
+          },
+          {
+            at: 5.2,
+            speaker: "Azka",
+            text: "Biar aku yang urus.",
+            camera: "playerPushIn",
+            speakerId: "player"
+          },
+          {
+            at: 7.4,
+            speaker: null,
+            text: null,
+            action: "dropBadge"
+          },
+          {
+            at: 9.0,
+            speaker: "Narator",
+            text: "Selamat, Azka. Kamu sekarang PM. Nggak ada briefing. Nggak ada training.",
+            camera: "playerDeadpan",
+            speakerId: null
+          }
+        ]
+      },
+      {
+        id: 2,
+        title: "Aturan kota",
+        presenterNote: "Kasih waktu audiens lihat tiap bangunan aneh sebelum lanjut ke kalimat berikutnya.",
+        scenePreset: "townExamples",
+        cues: [
+          {
+            at: 0.0,
+            speaker: "Narator",
+            text: "Masalahnya, warga sini hobi banget langsung bikin. Mikirnya nanti.",
+            camera: "townOverview"
+          },
+          {
+            at: 4.8,
+            speaker: "Narator",
+            text: "Gedung dua puluh lantai. Tangganya? Belum kepikiran.",
+            camera: "shotTower"
+          },
+          {
+            at: 9.8,
+            speaker: "Narator",
+            text: "Jembatan di tengah danau. Ujungnya ke mana? Belum kepikiran.",
+            camera: "shotBridge"
+          },
+          {
+            at: 14.8,
+            speaker: "Narator",
+            text: "Lampu merah sembilan warna. Artinya apa? Belum kepikiran.",
+            camera: "shotTraffic"
+          },
+          {
+            at: 19.8,
+            speaker: "Narator",
+            text: "Semua kelar tepat waktu. Cuma ya... nggak ada yang bisa pake.",
+            camera: "townWidePullback"
+          }
+        ]
+      },
+      {
+        id: 3,
+        title: "Proyek & tim Azka",
+        presenterNote: "Jelasin konteks proyeknya: bikin aplikasi buat warga dalam 7 hari, tapi tim langsung jalan sendiri-sendiri.",
+        scenePreset: "teamWalkIn",
+        cues: [
+          {
+            at: 0.0,
+            speaker: "Narator",
+            text: "Sekarang giliran Azka. Proyek baru: bikin aplikasi buat warga. Deadline: tujuh hari.",
+            camera: "plazaWide",
+            action: "teamWalkIn"
+          },
+          {
+            at: 4.6,
+            speaker: "Rio",
+            text: "Pake AI aja. Biar kelihatan canggih.",
+            camera: "pushRio",
+            speakerId: "rio"
+          },
+          {
+            at: 8.0,
+            speaker: "Salsa",
+            text: "Pengingat deadline. Simpel, kelar.",
+            camera: "pushSalsa",
+            speakerId: "salsa"
+          },
+          {
+            at: 11.4,
+            speaker: "Dimas",
+            text: "Sambungin ke kalender dong!",
+            camera: "pushDimas",
+            speakerId: "dimas"
+          },
+          {
+            at: 14.8,
+            speaker: "Nabila",
+            text: "Ganti tema warna dulu. Wajib estetik.",
+            camera: "pushNabila",
+            speakerId: "nabila"
+          },
+          {
+            at: 18.4,
+            speaker: "Narator",
+            text: "Empat orang. Empat ide. Semua udah mulai kerja... ke empat arah yang beda.",
+            camera: "teamOverhead",
+            speakerId: null
+          }
+        ]
+      },
+      {
+        id: 4,
+        title: "Freeze",
+        presenterNote: "INTERAKSI AUDIENS: Tanya ke peserta, 'Kalau kalian jadi Azka, pengalaman nol, cuma punya 7 hari, ngapain dulu?'",
+        scenePreset: "freezeOrbit",
+        cues: [
+          {
+            at: 0.0,
+            speaker: "Narator",
+            text: "Kamu PM-nya. Pengalaman nol. Cuma punya tujuh hari. Langkah pertama: ngapain?",
+            camera: "orbitPM"
+          }
+        ]
+      },
+      {
+        id: 5,
+        title: "Voting fitur",
+        presenterNote: "Ajak peserta voting dua fitur. Pencet 1-4 di keyboard buat nambah suara, Backspace buat batal.",
+        scenePreset: "voteStage",
+        isVoteBeat: true,
+        cues: [
+          {
+            at: 0.0,
+            speaker: "Narator",
+            text: "Waktunya cuma cukup buat dua fitur. Pilih sekarang.",
+            camera: "voteFront",
+            action: "showVoteCards"
+          }
+        ]
+      },
+      {
+        id: 6,
+        title: "Yang lupa ditanya",
+        presenterNote: "Ini titik baliknya: tim bikin aplikasi buat warga, tapi nggak ada yang ngobrol sama penggunanya.",
+        scenePreset: "ignoredStudent",
+        cues: [
+          {
+            at: 0.0,
+            speaker: "Narator",
+            text: "Oke, dua fitur kepilih. Tapi ada satu orang yang dari tadi nggak diajak ngomong.",
+            camera: "plazaToStudent"
+          },
+          {
+            at: 4.8,
+            speaker: "Mahasiswa",
+            text: "Aku nggak minta macem-macem kok. Cuma sering lupa tugas mana yang deadline hari ini.",
+            camera: "pushStudent",
+            speakerId: "student"
+          },
+          {
+            at: 10.6,
+            speaker: "Narator",
+            text: "Masalahnya cuma satu. Solusinya ada empat. Nggak ada yang nanya ke dia duluan.",
+            camera: "studentWide",
+            speakerId: null
+          }
+        ]
+      },
+      {
+        id: 7,
+        title: "Cek ulang voting",
+        presenterNote: "Sambungkan hasil voting audiens tadi dengan curhatan mahasiswa barusan.",
+        scenePreset: "flipVerdicts",
+        cues: [
+          {
+            at: 0.0,
+            speaker: "Narator",
+            text: "Coba kita cek lagi pilihanmu tadi.",
+            camera: "voteFront",
+            action: "prepareFlipCards"
+          },
+          {
+            at: 2.2,
+            action: "flipCard1",
+            speaker: null,
+            text: "Deadline Reminder: \"Pas banget sama masalahnya.\""
+          },
+          {
+            at: 4.8,
+            action: "flipCard2",
+            speaker: null,
+            text: "Calendar Integration: \"Lumayan ngebantu.\""
+          },
+          {
+            at: 7.4,
+            action: "flipCard0",
+            speaker: null,
+            text: "AI Assistant: \"Keren sih. Tapi nggak dibutuhin.\""
+          },
+          {
+            at: 10.0,
+            action: "flipCard3",
+            speaker: null,
+            text: "Custom Themes: \"Nanti aja kalau sempet.\""
+          },
+          {
+            at: 12.8,
+            speaker: "Narator",
+            text: "Pilihanmu tadi mungkin udah bener. Bedanya, sekarang kamu tahu alasannya.",
+            camera: "voteFrontClose"
+          }
+        ]
+      },
+      {
+        id: 8,
+        title: "Tangga dibangun",
+        presenterNote: "Tiga prinsip PM muncul jadi tangga gedung 20 lantai: Understand, Prioritize, Align.",
+        scenePreset: "buildStairs",
+        cues: [
+          {
+            at: 0.0,
+            speaker: null,
+            text: "Understand: masalah aslinya apa?",
+            camera: "towerStairs",
+            action: "dropStair0"
+          },
+          {
+            at: 4.2,
+            speaker: null,
+            text: "Prioritize: mana yang dibangun duluan?",
+            camera: "towerStairs",
+            action: "dropStair1"
+          },
+          {
+            at: 8.4,
+            speaker: null,
+            text: "Align: semua udah satu arah belum?",
+            camera: "towerStairsAlign",
+            action: "dropStair2"
+          },
+          {
+            at: 9.4,
+            action: "alignTeam"
+          },
+          {
+            at: 12.6,
+            speaker: "Narator",
+            text: "Akhirnya gedungnya punya tangga.",
+            camera: "towerStairsWide"
+          }
+        ]
+      },
+      {
+        id: 9,
+        title: "Punchline",
+        presenterNote: "Mainkan dialog Azka dan Rio dengan tempo santai. Tahan jeda sebentar setelah Azka bilang 'Nanya.'",
+        scenePreset: "punchlineTalk",
+        cues: [
+          {
+            at: 0.0,
+            speaker: "Rio",
+            text: "Eh, Azka, kamu bisa ngoding?",
+            camera: "talkRio",
+            speakerId: "rio"
+          },
+          {
+            at: 2.6,
+            speaker: "Azka",
+            text: "Nggak.",
+            camera: "talkPlayer",
+            speakerId: "player"
+          },
+          {
+            at: 4.7,
+            speaker: "Rio",
+            text: "Bisa desain?",
+            camera: "talkRio",
+            speakerId: "rio"
+          },
+          {
+            at: 6.8,
+            speaker: "Azka",
+            text: "Nggak.",
+            camera: "talkPlayer",
+            speakerId: "player"
+          },
+          {
+            at: 9.0,
+            speaker: "Rio",
+            text: "Lah, terus kerjaanmu ngapain?",
+            camera: "talkRio",
+            speakerId: "rio"
+          },
+          {
+            at: 11.8,
+            speaker: "Azka",
+            text: "Nanya.",
+            camera: "talkPlayerTight",
+            speakerId: "player"
+          },
+          {
+            at: 14.8,
+            speaker: "Narator",
+            text: "Kedengerannya sepele. Padahal itu kerjaan paling susah di kota ini.",
+            camera: "talkTwoShot",
+            speakerId: null
+          }
+        ]
+      },
+      {
+        id: 10,
+        title: "Akhir cerita",
+        presenterNote: "Tutup bagian storytelling dengan tenang. Klik sekali lagi untuk masuk ke sesi bareng GDGOC & sneak peek.",
+        scenePreset: "closingBridge",
+        cues: [
+          {
+            at: 0.0,
+            speaker: null,
+            text: "Jadi PM nggak harus paling jago teknis.",
+            camera: "bridgeWalkStart",
+            action: "startBridgeWalk"
+          },
+          {
+            at: 4.6,
+            speaker: null,
+            text: "Nggak harus punya semua jawaban.",
+            camera: "bridgeWalkMid"
+          },
+          {
+            at: 9.2,
+            speaker: null,
+            text: "Cukup tahu pertanyaan yang tepat—biar semua gerak bareng.",
+            camera: "bridgeWalkEnd"
+          },
+          {
+            at: 14.2,
+            speaker: "Narator",
+            text: "Di kota ini, PM yang dicari bukan yang paling jago bikin. Tapi yang bikin satu tim jalan ke arah yang sama.",
+            camera: "bridgeWideFinish"
+          }
+        ]
+      },
+      {
+        id: 11,
+        title: "Bareng GDGOC & Sneak Peek",
+        presenterNote: "Sesi setelah cerita: sambut peserta ke Path PM bareng GDGOC, kenalin materi Agile & 6 tools. Klik terakhir buka kartu penutup.",
+        scenePreset: "gdgocOnboarding",
+        cues: [
+          {
+            at: 0.0,
+            speaker: "Narator",
+            text: "Ceritanya selesai. Tapi perjalananmu baru mau mulai.",
+            camera: "gdgocWelcomeView"
+          },
+          {
+            at: 4.5,
+            speaker: "Narator",
+            text: "Kamu nggak harus mulai semuanya sendiri. Sekarang kamu bakal ditemani GDGOC buat bangun perjalananmu jadi Project Manager.",
+            camera: "gdgocWelcomeView",
+            action: "showGDGOC"
+          },
+          {
+            at: 11.2,
+            speaker: "Narator",
+            text: "Di Path PM nanti, kamu bakal kenalan sama prinsip Agile, riset user, cara nentuin prioritas, sampai sprint bareng tim.",
+            camera: "gdgocAgileView",
+            action: "showAgilePeek"
+          },
+          {
+            at: 18.0,
+            speaker: "Narator",
+            text: "Plus, ini bekal tools yang bakal langsung kamu pake di perjalananmu nanti.",
+            camera: "bridgeToolsView",
+            action: "showTools"
+          }
+        ]
+      }
+    ];
+
+    /* =========================================================================
+     * 2. TINY WEB AUDIO SYNTHESIZER (Blips, Thuds, Vote Chimes)
+     * ========================================================================= */
+    const SoundFX = (() => {
+      let ctx = null;
+      let muted = false;
+
+      function ensureCtx() {
+        if (muted) return null;
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          ctx = new AudioCtx();
+        }
+        if (ctx.state === "suspended") {
+          ctx.resume().catch(() => {});
+        }
+        return ctx;
+      }
+
+      function setMuted(next) {
+        muted = next;
+      }
+
+      function isMuted() {
+        return muted;
+      }
+
+      function playBlip(pitch = 420) {
+        const c = ensureCtx();
+        if (!c || muted) return;
+        const now = c.currentTime;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(pitch + (Math.random() - 0.5) * 28, now);
+        gain.gain.setValueAtTime(0.032, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + 0.035);
+      }
+
+      function playThud() {
+        const c = ensureCtx();
+        if (!c || muted) return;
+        const now = c.currentTime;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(145, now);
+        osc.frequency.exponentialRampToValueAtTime(38, now + 0.19);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + 0.22);
+      }
+
+      function playVote(pitch = 620) {
+        const c = ensureCtx();
+        if (!c || muted) return;
+        const now = c.currentTime;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(pitch, now);
+        osc.frequency.setValueAtTime(pitch * 1.25, now + 0.035);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      }
+
+      function playFlip() {
+        const c = ensureCtx();
+        if (!c || muted) return;
+        const now = c.currentTime;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(300, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.08);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      }
+
+      return { ensureCtx, setMuted, isMuted, playBlip, playThud, playVote, playFlip };
+    })();
+
+    /* =========================================================================
+     * 3. 3D ENGINE & WORLD BUILDER (Three.js classic global THREE)
+     * ========================================================================= */
+    const WorldEngine = (() => {
+      const canvas = document.getElementById("stage");
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x8fd3f4);
+      scene.fog = new THREE.Fog(0x8fd3f4, 58, 128);
+
+      const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 220);
+      camera.position.set(0, 5.5, 14);
+
+      // Lighting: bright daylight toy-world look with soft shadows
+      const hemiLight = new THREE.HemisphereLight(0xffffff, 0x6b8e5a, 0.82);
+      hemiLight.position.set(0, 50, 0);
+      scene.add(hemiLight);
+
+      const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.88);
+      dirLight.position.set(28, 44, 24);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 2048;
+      dirLight.shadow.mapSize.height = 2048;
+      dirLight.shadow.camera.near = 5;
+      dirLight.shadow.camera.far = 130;
+      const d = 42;
+      dirLight.shadow.camera.left = -d;
+      dirLight.shadow.camera.right = d;
+      dirLight.shadow.camera.top = d;
+      dirLight.shadow.camera.bottom = -d;
+      dirLight.shadow.bias = -0.0005;
+      scene.add(dirLight);
+
+      let lowQuality = false;
+      function setLowQuality(enabled) {
+        lowQuality = enabled;
+        renderer.shadowMap.enabled = !enabled;
+        dirLight.castShadow = !enabled;
+        renderer.setPixelRatio(enabled ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+        renderer.shadowMap.needsUpdate = true;
+      }
+
+      // --- Procedural Canvas Textures ---
+      function makeStudTexture(bgHex, dotHex, repeatX, repeatY) {
+        const c = document.createElement("canvas");
+        c.width = 64;
+        c.height = 64;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = bgHex;
+        ctx.fillRect(0, 0, 64, 64);
+        ctx.fillStyle = dotHex;
+        ctx.fillRect(18, 18, 28, 28);
+        ctx.strokeStyle = "rgba(255,255,255,0.16)";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(18, 18, 28, 28);
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeatX, repeatY);
+        tex.magFilter = THREE.NearestFilter;
+        return tex;
+      }
+
+      function makeFaceTexture(skinHex, tired = false) {
+        const c = document.createElement("canvas");
+        c.width = 128;
+        c.height = 128;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = skinHex;
+        ctx.fillRect(0, 0, 128, 128);
+
+        ctx.fillStyle = "#111827";
+        if (tired) {
+          // Droopy half-lidded eyes + flat tired mouth
+          ctx.fillRect(30, 48, 20, 8);
+          ctx.fillRect(78, 48, 20, 8);
+          ctx.fillStyle = "#92400e";
+          ctx.fillRect(30, 56, 20, 4);
+          ctx.fillRect(78, 56, 20, 4);
+          ctx.fillStyle = "#111827";
+          ctx.fillRect(46, 88, 36, 6);
+        } else {
+          // Classic deadpan blocky eyes + small flat mouth
+          ctx.fillRect(34, 42, 16, 20);
+          ctx.fillRect(78, 42, 16, 20);
+          ctx.fillRect(46, 84, 36, 7);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.magFilter = THREE.NearestFilter;
+        return tex;
+      }
+
+      function makeBadgeTexture() {
+        const c = document.createElement("canvas");
+        c.width = 256;
+        c.height = 128;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#facc15";
+        ctx.fillRect(0, 0, 256, 128);
+        ctx.strokeStyle = "#111827";
+        ctx.lineWidth = 14;
+        ctx.strokeRect(7, 7, 242, 114);
+        ctx.fillStyle = "#dc2626";
+        ctx.fillRect(20, 20, 216, 88);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 68px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("PM", 128, 66);
+        return new THREE.CanvasTexture(c);
+      }
+
+      function wrapLines(ctx, text, maxWidth) {
+        const words = text.split(" ");
+        const lines = [];
+        let line = "";
+        for (let i = 0; i < words.length; i++) {
+          const test = line ? line + " " + words[i] : words[i];
+          if (ctx.measureText(test).width > maxWidth && line) {
+            lines.push(line);
+            line = words[i];
+          } else {
+            line = test;
+          }
+        }
+        if (line) lines.push(line);
+        return lines;
+      }
+
+      function makeCardTexture(header, body, accentHex, votesCount = null, isBack = false) {
+        const c = document.createElement("canvas");
+        c.width = 512;
+        c.height = 384;
+        const ctx = c.getContext("2d");
+
+        ctx.fillStyle = isBack ? "#16181d" : "#ffffff";
+        ctx.fillRect(0, 0, 512, 384);
+
+        // Header bar
+        ctx.fillStyle = accentHex;
+        ctx.fillRect(0, 0, 512, 108);
+
+        // Hard border
+        ctx.strokeStyle = "#111827";
+        ctx.lineWidth = 16;
+        ctx.strokeRect(8, 8, 496, 368);
+
+        ctx.fillStyle = "#111827";
+        ctx.fillRect(0, 104, 512, 10);
+
+        // Header label
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 34px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(header, 256, 56);
+
+        // Body text
+        ctx.fillStyle = isBack ? "#ffffff" : "#111827";
+        ctx.font = isBack ? "800 40px Segoe UI, sans-serif" : "800 42px Segoe UI, sans-serif";
+        const lines = wrapLines(ctx, body, 430);
+        const startY = isBack ? 240 - ((lines.length - 1) * 26) : 210 - ((lines.length - 1) * 24);
+        lines.forEach((ln, idx) => {
+          ctx.fillText(ln, 256, startY + idx * 52);
+        });
+
+        if (!isBack && votesCount !== null) {
+          ctx.fillStyle = "#111827";
+          ctx.fillRect(166, 294, 180, 56);
+          ctx.fillStyle = "#facc15";
+          ctx.font = "900 30px Segoe UI, sans-serif";
+          ctx.fillText(votesCount + " suara", 256, 324);
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      function makeStairLabelTexture(text, stepNum) {
+        const c = document.createElement("canvas");
+        c.width = 768;
+        c.height = 256;
+        const ctx = c.getContext("2d");
+        const colors = ["#2563eb", "#16a34a", "#f59e0b"];
+        ctx.fillStyle = colors[(stepNum - 1) % colors.length];
+        ctx.fillRect(0, 0, 768, 256);
+        ctx.strokeStyle = "#111827";
+        ctx.lineWidth = 18;
+        ctx.strokeRect(9, 9, 750, 238);
+
+        ctx.fillStyle = "#111827";
+        ctx.fillRect(28, 28, 70, 54);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 36px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(stepNum), 63, 56);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 44px Segoe UI, sans-serif";
+        const lines = wrapLines(ctx, text, 600);
+        const y0 = 148 - ((lines.length - 1) * 26);
+        lines.forEach((ln, idx) => {
+          ctx.fillText(ln, 405, y0 + idx * 54);
+        });
+        return new THREE.CanvasTexture(c);
+      }
+
+      // Helper to create blocky mesh with shadow defaults
+      function makeBox(w, h, d, color, cast = true, receive = true) {
+        const geo = new THREE.BoxGeometry(w, h, d);
+        const mat = new THREE.MeshLambertMaterial({ color });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.castShadow = cast;
+        mesh.receiveShadow = receive;
+        return mesh;
+      }
+
+      // --- Build Baseplate & Town Environment ---
+      const grassTex = makeStudTexture("#65b741", "#57a635", 64, 64);
+      const baseplate = new THREE.Mesh(
+        new THREE.BoxGeometry(160, 1, 160),
+        new THREE.MeshLambertMaterial({ map: grassTex })
+      );
+      baseplate.position.set(0, -0.5, 0);
+      baseplate.receiveShadow = true;
+      scene.add(baseplate);
+
+      // Grey concrete town plaza
+      const plazaTex = makeStudTexture("#a1a7b3", "#8d939e", 14, 14);
+      const plaza = new THREE.Mesh(
+        new THREE.BoxGeometry(24, 0.14, 20),
+        new THREE.MeshLambertMaterial({ map: plazaTex })
+      );
+      plaza.position.set(0, 0.05, 0);
+      plaza.receiveShadow = true;
+      scene.add(plaza);
+
+      // Asphalt roads
+      const roadMat = new THREE.MeshLambertMaterial({ color: 0x3f444e });
+      const roadH = new THREE.Mesh(new THREE.BoxGeometry(84, 0.08, 6.5), roadMat);
+      roadH.position.set(0, 0.03, -12.5);
+      roadH.receiveShadow = true;
+      scene.add(roadH);
+
+      const roadV = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.08, 66), roadMat);
+      roadV.position.set(8, 0.03, -12);
+      roadV.receiveShadow = true;
+      scene.add(roadV);
+
+      // Dashed white road lines
+      for (let x = -34; x <= 34; x += 5) {
+        const stripe = makeBox(2.2, 0.09, 0.28, 0xf8fafc, false, true);
+        stripe.position.set(x, 0.04, -12.5);
+        scene.add(stripe);
+      }
+
+      // Blocky trees & colorful town houses
+      function addTree(x, z, scale = 1) {
+        const g = new THREE.Group();
+        const trunk = makeBox(0.8 * scale, 2.4 * scale, 0.8 * scale, 0x7c4a2d);
+        trunk.position.y = 1.2 * scale;
+        g.add(trunk);
+        const crown1 = makeBox(2.8 * scale, 1.8 * scale, 2.8 * scale, 0x2e8b57);
+        crown1.position.y = 3.1 * scale;
+        g.add(crown1);
+        const crown2 = makeBox(2.0 * scale, 1.4 * scale, 2.0 * scale, 0x3cb371);
+        crown2.position.y = 4.4 * scale;
+        g.add(crown2);
+        g.position.set(x, 0, z);
+        scene.add(g);
+      }
+
+      [
+        [-14, 4, 1.0], [-14, 12, 1.15], [-6, 13, 0.9], [14, 6, 1.1],
+        [14, 13, 0.95], [-26, -6, 1.2], [-26, 8, 1.0], [28, 6, 1.1],
+        [-8, -22, 1.1], [2, -24, 1.0]
+      ].forEach(([x, z, s]) => addTree(x, z, s));
+
+      function addHouse(x, z, w, h, d, bodyCol, roofCol, rotY = 0) {
+        const g = new THREE.Group();
+        const body = makeBox(w, h, d, bodyCol);
+        body.position.y = h / 2;
+        g.add(body);
+        const roof = makeBox(w + 0.5, 0.7, d + 0.5, roofCol);
+        roof.position.y = h + 0.35;
+        g.add(roof);
+        const door = makeBox(1.1, 1.9, 0.2, 0x451a03, false, false);
+        door.position.set(0, 0.95, d / 2 + 0.06);
+        g.add(door);
+        const win1 = makeBox(1.0, 1.0, 0.2, 0xbae6fd, false, false);
+        win1.position.set(-w * 0.26, h * 0.6, d / 2 + 0.06);
+        g.add(win1);
+        const win2 = makeBox(1.0, 1.0, 0.2, 0xbae6fd, false, false);
+        win2.position.set(w * 0.26, h * 0.6, d / 2 + 0.06);
+        g.add(win2);
+        g.position.set(x, 0, z);
+        g.rotation.y = rotY;
+        scene.add(g);
+      }
+
+      addHouse(-24, -22, 6, 4.5, 5, 0xfef08a, 0xdc2626, 0.2);
+      addHouse(-3, -24, 5.5, 5.5, 5, 0xbfdbfe, 0x1d4ed8, 0);
+      addHouse(16, -24, 6.5, 4.2, 5, 0xfecdd3, 0xe11d48, -0.15);
+      addHouse(-26, 16, 5.5, 4.0, 5, 0xd9f99d, 0x15803d, 0.6);
+
+      // Blocky white clouds drifting in the sky
+      const clouds = [];
+      for (let i = 0; i < 8; i++) {
+        const cg = new THREE.Group();
+        const b1 = makeBox(5 + (i % 3) * 2, 1.2, 3, 0xffffff, false, false);
+        const b2 = makeBox(3, 1.0, 2.2, 0xf8fafc, false, false);
+        b2.position.set(0.8, 0.8, 0);
+        cg.add(b1, b2);
+        cg.position.set(-45 + i * 13, 25 + (i % 3) * 3.5, -35 + (i % 2) * 18);
+        scene.add(cg);
+        clouds.push(cg);
+      }
+
+      // --- Landmark 1: 20-Story Stairless Tower (Beat 2 Shot A + Beat 8 Stairs) ---
+      const towerGroup = new THREE.Group();
+      towerGroup.position.set(-16, 0, -14);
+      scene.add(towerGroup);
+
+      for (let floor = 0; floor < 20; floor++) {
+        const col = floor % 2 === 0 ? 0xe2e8f0 : 0xcbd5e1;
+        const slab = makeBox(5.2, 1.05, 5.2, col);
+        slab.position.y = floor * 1.1 + 0.55;
+        towerGroup.add(slab);
+
+        // Windows on front/side faces, ZERO stairs anywhere
+        if (floor > 0) {
+          const winStrip = makeBox(3.8, 0.45, 5.32, 0x38bdf8, false, false);
+          winStrip.position.y = floor * 1.1 + 0.58;
+          towerGroup.add(winStrip);
+
+          const winSide = makeBox(5.32, 0.45, 3.8, 0x38bdf8, false, false);
+          winSide.position.y = floor * 1.1 + 0.58;
+          towerGroup.add(winSide);
+        }
+      }
+      // Ground floor door + roof cap
+      const towerDoor = makeBox(1.4, 1.6, 0.25, 0xb91c1c, false, false);
+      towerDoor.position.set(0, 0.8, 2.66);
+      towerGroup.add(towerDoor);
+
+      const towerRoof = makeBox(5.6, 0.5, 5.6, 0x334155);
+      towerRoof.position.y = 22.25;
+      towerGroup.add(towerRoof);
+
+      // Three big stair blocks for Beat 8 (positioned leading up to the tower front)
+      const stairBlocks = [];
+      const stairSpecs = [
+        { x: -16, z: -4.2, targetY: 1.0,  w: 6.4, h: 2.0, d: 2.8, text: STAIR_BLOCKS_DATA[0] },
+        { x: -16, z: -7.0, targetY: 2.0,  w: 6.4, h: 4.0, d: 2.8, text: STAIR_BLOCKS_DATA[1] },
+        { x: -16, z: -9.8, targetY: 3.0,  w: 6.4, h: 6.0, d: 2.8, text: STAIR_BLOCKS_DATA[2] }
+      ];
+      stairSpecs.forEach((spec, idx) => {
+        const g = new THREE.Group();
+        const block = makeBox(spec.w, spec.h, spec.d, [0x2563eb, 0x16a34a, 0xf59e0b][idx]);
+        g.add(block);
+
+        // Front label plate so it's readable from camera
+        const tex = makeStairLabelTexture(spec.text, idx + 1);
+        const labelPlane = new THREE.Mesh(
+          new THREE.PlaneGeometry(spec.w - 0.3, 1.75),
+          new THREE.MeshBasicMaterial({ map: tex })
+        );
+        labelPlane.position.set(0, spec.h / 2 - 0.98, spec.d / 2 + 0.03);
+        g.add(labelPlane);
+
+        g.position.set(spec.x, spec.targetY + 18, spec.z);
+        g.visible = false;
+        scene.add(g);
+        stairBlocks.push({
+          group: g,
+          targetY: spec.targetY,
+          currentY: spec.targetY + 18,
+          active: false,
+          landed: false,
+          velocityY: 0
+        });
+      });
+
+      // --- Landmark 2: Lake & Bridge to Nowhere (Beat 2 Shot B + Beat 10 Complete Bridge) ---
+      const lake = new THREE.Mesh(
+        new THREE.BoxGeometry(19, 0.14, 15),
+        new THREE.MeshLambertMaterial({ color: 0x2563eb })
+      );
+      lake.position.set(22, 0.04, -3);
+      lake.receiveShadow = true;
+      scene.add(lake);
+
+      // Lake rim
+      const shoreWest = makeBox(2.2, 0.25, 16, 0xeab308, false, true);
+      shoreWest.position.set(11.8, 0.12, -3);
+      scene.add(shoreWest);
+
+      const shoreEast = makeBox(22, 0.25, 24, 0x65b741, false, true);
+      shoreEast.position.set(42, 0.12, -3);
+      scene.add(shoreEast);
+
+      // Bridge first half (always present)
+      const bridgeHalf1 = new THREE.Group();
+      const deck1 = makeBox(9.5, 0.35, 3.6, 0x92400e);
+      deck1.position.set(16.8, 0.45, -3);
+      bridgeHalf1.add(deck1);
+      for (let x = 13; x <= 21; x += 2.5) {
+        [-1.6, 1.6].forEach(dz => {
+          const post = makeBox(0.25, 1.1, 0.25, 0x78350f);
+          post.position.set(x, 0.95, -3 + dz);
+          bridgeHalf1.add(post);
+        });
+      }
+      // Dead-end barrier on half-bridge
+      const deadEndBar = makeBox(0.28, 0.32, 3.4, 0xdc2626);
+      deadEndBar.position.set(21.4, 1.15, -3);
+      bridgeHalf1.add(deadEndBar);
+      scene.add(bridgeHalf1);
+
+      // Bridge second half (revealed in Beat 10)
+      const bridgeHalf2 = new THREE.Group();
+      const deck2 = makeBox(10.5, 0.35, 3.6, 0x92400e);
+      deck2.position.set(26.8, 0.45, -3);
+      bridgeHalf2.add(deck2);
+      for (let x = 23.5; x <= 31; x += 2.5) {
+        [-1.6, 1.6].forEach(dz => {
+          const post = makeBox(0.25, 1.1, 0.25, 0x78350f);
+          post.position.set(x, 0.95, -3 + dz);
+          bridgeHalf2.add(post);
+        });
+      }
+      bridgeHalf2.visible = false;
+      scene.add(bridgeHalf2);
+
+      // --- 3D PM Tool Crates on the far shore (Beat 10 Sneak Peek) ---
+      function makeToolTexture(tool) {
+        const c = document.createElement("canvas");
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, 256, 256);
+        ctx.strokeStyle = "#111827";
+        ctx.lineWidth = 14;
+        ctx.strokeRect(7, 7, 242, 242);
+
+        // Top badge square
+        ctx.fillStyle = tool.bg;
+        ctx.fillRect(58, 28, 140, 128);
+        ctx.strokeStyle = "#111827";
+        ctx.lineWidth = 8;
+        ctx.strokeRect(58, 28, 140, 128);
+
+        // Simple blocky glyph matching each tool
+        if (tool.glyph === "miro") {
+          ctx.fillStyle = "#050038";
+          ctx.fillRect(82, 54, 18, 76);
+          ctx.fillRect(116, 48, 20, 82);
+          ctx.fillRect(152, 58, 20, 72);
+        } else if (tool.glyph === "trello") {
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(84, 50, 34, 82);
+          ctx.fillRect(136, 50, 34, 52);
+        } else if (tool.glyph === "figma") {
+          ctx.fillStyle = "#f24e1e"; ctx.fillRect(92, 42, 34, 30);
+          ctx.fillStyle = "#ff7262"; ctx.fillRect(130, 42, 34, 30);
+          ctx.fillStyle = "#a259ff"; ctx.fillRect(92, 76, 34, 30);
+          ctx.fillStyle = "#1abcfe"; ctx.fillRect(130, 76, 34, 30);
+          ctx.fillStyle = "#0acf83"; ctx.fillRect(92, 110, 34, 30);
+        } else if (tool.glyph === "discord") {
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(82, 58, 92, 66);
+          ctx.fillStyle = "#5865f2";
+          ctx.fillRect(100, 82, 18, 20);
+          ctx.fillRect(138, 82, 18, 20);
+        } else if (tool.glyph === "ga") {
+          ctx.fillStyle = "#e37400"; ctx.fillRect(82, 112, 22, 24);
+          ctx.fillStyle = "#f9ab00"; ctx.fillRect(116, 82, 22, 54);
+          ctx.fillStyle = "#f9ab00"; ctx.fillRect(150, 48, 22, 88);
+        } else if (tool.glyph === "gform") {
+          ctx.fillStyle = "#ffffff";
+          for (let row = 0; row < 3; row++) {
+            ctx.fillRect(84, 56 + row * 28, 16, 14);
+            ctx.fillRect(108, 56 + row * 28, 64, 14);
+          }
+        }
+
+        ctx.fillStyle = "#111827";
+        ctx.font = "900 28px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(tool.name, 128, 188);
+
+        ctx.fillStyle = "#4b5563";
+        ctx.font = "700 17px Segoe UI, sans-serif";
+        ctx.fillText(tool.role, 128, 222);
+
+        return new THREE.CanvasTexture(c);
+      }
+
+      const toolCrates = [];
+      PM_TOOLS_DATA.forEach((tool, idx) => {
+        const g = new THREE.Group();
+        const tex = makeToolTexture(tool);
+        const frontMat = new THREE.MeshBasicMaterial({ map: tex });
+        const sideMat = new THREE.MeshLambertMaterial({ color: 0xfacc15 });
+        const cube = new THREE.Mesh(
+          new THREE.BoxGeometry(2.15, 2.15, 0.75),
+          [sideMat, sideMat, sideMat, sideMat, frontMat, sideMat]
+        );
+        cube.castShadow = true;
+        cube.receiveShadow = true;
+        g.add(cube);
+
+        const col = idx % 3;
+        const row = Math.floor(idx / 3);
+        const tx = 35.8 + col * 2.65;
+        const tz = -2.2 + row * 4.4;
+        const targetY = 1.25 + (1 - row) * 0.45;
+        g.position.set(tx, -2.5, tz);
+        g.rotation.y = -0.35;
+        g.visible = false;
+        scene.add(g);
+        toolCrates.push({ group: g, targetY, currentY: -2.5, active: false, delay: idx * 0.18 });
+      });
+      let toolsSpawnElapsed = 0;
+      let toolsSpawning = false;
+
+      // --- 3D GDGOC Welcome Monument & Agile Sneak Peek Cards (Beat 11) ---
+      function makeGDGOCTexture() {
+        const c = document.createElement("canvas");
+        c.width = 640;
+        c.height = 256;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, 640, 256);
+        ctx.strokeStyle = "#111827";
+        ctx.lineWidth = 16;
+        ctx.strokeRect(8, 8, 624, 240);
+
+        // Google-inspired 4-color top bar
+        const segW = 608 / 4;
+        ["#4285f4", "#ea4335", "#fbbc04", "#34a853"].forEach((col, i) => {
+          ctx.fillStyle = col;
+          ctx.fillRect(16 + i * segW, 16, segW, 24);
+        });
+
+        ctx.fillStyle = "#111827";
+        ctx.font = "900 72px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("GDGOC", 320, 118);
+
+        ctx.fillStyle = "#2563eb";
+        ctx.font = "800 28px Segoe UI, sans-serif";
+        ctx.fillText("Path Project Management", 320, 188);
+        return new THREE.CanvasTexture(c);
+      }
+
+      const gdgocGroup = new THREE.Group();
+      const gdgocPillarL = makeBox(0.45, 3.4, 0.45, 0x334155);
+      gdgocPillarL.position.set(-2.3, 1.7, 0);
+      const gdgocPillarR = makeBox(0.45, 3.4, 0.45, 0x334155);
+      gdgocPillarR.position.set(2.3, 1.7, 0);
+      const gdgocSignMat = new THREE.MeshBasicMaterial({ map: makeGDGOCTexture() });
+      const gdgocSideMat = new THREE.MeshLambertMaterial({ color: 0xfacc15 });
+      const gdgocBoard = new THREE.Mesh(
+        new THREE.BoxGeometry(5.6, 2.2, 0.45),
+        [gdgocSideMat, gdgocSideMat, gdgocSideMat, gdgocSideMat, gdgocSignMat, gdgocSideMat]
+      );
+      gdgocBoard.position.set(0, 2.5, 0);
+      gdgocBoard.castShadow = true;
+      gdgocGroup.add(gdgocPillarL, gdgocPillarR, gdgocBoard);
+      gdgocGroup.position.set(37.6, -5.0, -7.2);
+      gdgocGroup.rotation.y = -0.28;
+      gdgocGroup.visible = false;
+      scene.add(gdgocGroup);
+      let gdgocAnim = { active: false, y: -5.0, targetY: 0 };
+
+      const agileBlocks = [];
+      AGILE_PEEK_DATA.forEach((item, idx) => {
+        const tex = makeCardTexture("Path PM", item.title + " — " + item.sub, item.color, null, false);
+        const frontMat = new THREE.MeshBasicMaterial({ map: tex });
+        const sideMat = new THREE.MeshLambertMaterial({ color: 0x111827 });
+        const card = new THREE.Mesh(
+          new THREE.BoxGeometry(2.3, 1.55, 0.24),
+          [sideMat, sideMat, sideMat, sideMat, frontMat, sideMat]
+        );
+        card.castShadow = true;
+        const g = new THREE.Group();
+        g.add(card);
+        g.position.set(33.8 + idx * 2.55, -3.5, -7.2);
+        g.rotation.y = -0.28;
+        g.visible = false;
+        scene.add(g);
+        agileBlocks.push({ group: g, targetY: 4.85, currentY: -3.5, active: false, delay: idx * 0.16 });
+      });
+      let agileSpawning = false;
+      let agileSpawnElapsed = 0;
+
+      // --- Landmark 3: 9-Color Traffic Light (Beat 2 Shot C) ---
+      const trafficGroup = new THREE.Group();
+      trafficGroup.position.set(6.5, 0, -10.5);
+      scene.add(trafficGroup);
+
+      const pole = makeBox(0.36, 4.6, 0.36, 0x334155);
+      pole.position.y = 2.3;
+      trafficGroup.add(pole);
+
+      const housing = makeBox(2.2, 2.2, 0.65, 0x1e293b);
+      housing.position.y = 5.4;
+      trafficGroup.add(housing);
+
+      const trafficColors = [
+        0xef4444, 0xfacc15, 0x22c55e,
+        0x3b82f6, 0xa855f7, 0xec4899,
+        0xf97316, 0x06b6d4, 0xffffff
+      ];
+      const trafficBulbs = [];
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          const idx = r * 3 + c;
+          const bulbMat = new THREE.MeshBasicMaterial({ color: trafficColors[idx] });
+          const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.22), bulbMat);
+          bulb.position.set((c - 1) * 0.64, 5.4 + (1 - r) * 0.64, 0.32);
+          trafficGroup.add(bulb);
+          trafficBulbs.push({ mesh: bulb, baseColor: new THREE.Color(trafficColors[idx]), phase: idx * 0.77 });
+        }
+      }
+
+      // Bench for ignored student (Beat 6)
+      const benchGroup = new THREE.Group();
+      benchGroup.position.set(-9.5, 0, 8.2);
+      const seat = makeBox(2.6, 0.2, 0.9, 0x92400e);
+      seat.position.y = 0.6;
+      benchGroup.add(seat);
+      const legL = makeBox(0.2, 0.6, 0.8, 0x475569);
+      legL.position.set(-1.0, 0.3, 0);
+      const legR = makeBox(0.2, 0.6, 0.8, 0x475569);
+      legR.position.set(1.0, 0.3, 0);
+      benchGroup.add(legL, legR);
+      scene.add(benchGroup);
+
+      // --- Characters Factory (Roblox-like blocky toy rigs) ---
+      function createCharacter({ torsoColor, legColor, skinColor = "#f5d0a9", accessory = "none", accessoryColor = 0x1e293b, tired = false, carryColor = null }) {
+        const group = new THREE.Group();
+
+        // Legs (pivot at hip y = 1.0)
+        const leftLegPivot = new THREE.Group();
+        leftLegPivot.position.set(-0.24, 1.0, 0);
+        const leftLeg = makeBox(0.42, 1.0, 0.42, legColor);
+        leftLeg.position.y = -0.5;
+        leftLegPivot.add(leftLeg);
+        group.add(leftLegPivot);
+
+        const rightLegPivot = new THREE.Group();
+        rightLegPivot.position.set(0.24, 1.0, 0);
+        const rightLeg = makeBox(0.42, 1.0, 0.42, legColor);
+        rightLeg.position.y = -0.5;
+        rightLegPivot.add(rightLeg);
+        group.add(rightLegPivot);
+
+        // Torso
+        const torso = makeBox(0.96, 1.05, 0.52, torsoColor);
+        torso.position.y = 1.525;
+        group.add(torso);
+
+        // Arms (pivot at shoulder y = 1.98)
+        const leftArmPivot = new THREE.Group();
+        leftArmPivot.position.set(-0.69, 1.98, 0);
+        const leftArm = makeBox(0.38, 0.96, 0.38, skinColor);
+        leftArm.position.y = -0.44;
+        leftArmPivot.add(leftArm);
+        group.add(leftArmPivot);
+
+        const rightArmPivot = new THREE.Group();
+        rightArmPivot.position.set(0.69, 1.98, 0);
+        const rightArm = makeBox(0.38, 0.96, 0.38, skinColor);
+        rightArm.position.y = -0.44;
+        rightArmPivot.add(rightArm);
+        group.add(rightArmPivot);
+
+        // Head with procedural face on +Z
+        const headPivot = new THREE.Group();
+        headPivot.position.set(0, 2.08, 0);
+        const faceTex = makeFaceTexture(skinColor, tired);
+        const skinMat = new THREE.MeshLambertMaterial({ color: skinColor });
+        const faceMat = new THREE.MeshLambertMaterial({ map: faceTex });
+        const headMats = [skinMat, skinMat, skinMat, skinMat, faceMat, skinMat];
+        const headMesh = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.78, 0.78), headMats);
+        headMesh.position.y = 0.42;
+        headMesh.castShadow = true;
+        headMesh.receiveShadow = true;
+        headPivot.add(headMesh);
+        group.add(headPivot);
+
+        // Accessories
+        if (accessory === "cap") {
+          const crown = makeBox(0.84, 0.24, 0.84, accessoryColor);
+          crown.position.y = 0.86;
+          const visor = makeBox(0.84, 0.1, 0.42, accessoryColor);
+          visor.position.set(0, 0.76, 0.52);
+          headPivot.add(crown, visor);
+        } else if (accessory === "glasses") {
+          const glassL = makeBox(0.28, 0.22, 0.08, accessoryColor, false, false);
+          glassL.position.set(-0.18, 0.48, 0.41);
+          const glassR = makeBox(0.28, 0.22, 0.08, accessoryColor, false, false);
+          glassR.position.set(0.18, 0.48, 0.41);
+          const bridge = makeBox(0.14, 0.07, 0.08, accessoryColor, false, false);
+          bridge.position.set(0, 0.5, 0.41);
+          headPivot.add(glassL, glassR, bridge);
+        } else if (accessory === "backpack") {
+          const pack = makeBox(0.76, 0.84, 0.36, accessoryColor);
+          pack.position.set(0, 1.54, -0.44);
+          group.add(pack);
+        }
+
+        // Optional carried building material block (Beat 3)
+        let carryProp = null;
+        if (carryColor !== null) {
+          carryProp = makeBox(0.56, 0.56, 0.56, carryColor);
+          carryProp.position.set(0, 1.48, 0.62);
+          carryProp.visible = false;
+          group.add(carryProp);
+        }
+
+        scene.add(group);
+
+        return {
+          group,
+          torso,
+          headPivot,
+          leftArmPivot,
+          rightArmPivot,
+          leftLegPivot,
+          rightLegPivot,
+          carryProp,
+          targetPos: new THREE.Vector3(),
+          targetRotY: 0,
+          moving: false,
+          walkSpeed: 4.5,
+          carrying: false,
+          slouch: tired ? 0.16 : 0,
+          phase: Math.random() * Math.PI * 2
+        };
+      }
+
+      const chars = {
+        player:  createCharacter({ torsoColor: 0x2563eb, legColor: 0x1e293b, accessory: "none" }),
+        rio:     createCharacter({ torsoColor: 0xdc2626, legColor: 0x1f2937, accessory: "cap", accessoryColor: 0x991b1b, carryColor: 0xa855f7 }),
+        salsa:   createCharacter({ torsoColor: 0x16a34a, legColor: 0x1e293b, accessory: "glasses", accessoryColor: 0x111827, carryColor: 0xfacc15 }),
+        dimas:   createCharacter({ torsoColor: 0x0284c7, legColor: 0x334155, accessory: "backpack", accessoryColor: 0x0f172a, carryColor: 0x38bdf8 }),
+        nabila:  createCharacter({ torsoColor: 0x9333ea, legColor: 0x1e293b, accessory: "cap", accessoryColor: 0xf472b6, carryColor: 0xfb7185 }),
+        student: createCharacter({ torsoColor: 0x64748b, legColor: 0x334155, accessory: "backpack", accessoryColor: 0x92400e, tired: true })
+      };
+
+      // "PM" Badge attached to Player head
+      const badgeGroup = new THREE.Group();
+      const badgeTex = makeBadgeTexture();
+      const badgeFront = new THREE.MeshBasicMaterial({ map: badgeTex });
+      const badgeSide = new THREE.MeshLambertMaterial({ color: 0xfacc15 });
+      const badgeMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(1.15, 0.58, 0.18),
+        [badgeSide, badgeSide, badgeSide, badgeSide, badgeFront, badgeFront]
+      );
+      badgeMesh.castShadow = true;
+      badgeGroup.add(badgeMesh);
+      badgeGroup.position.set(0, 1.15, 0);
+      badgeGroup.visible = false;
+      chars.player.headPivot.add(badgeGroup);
+
+      let badgeAnim = { dropping: false, y: 1.15, vy: 0 };
+      let playerSquash = 1.0;
+
+      // Small scattered "random building" block piles in Beat 3
+      const teamPiles = [];
+      const pileOffsets = [
+        { x: -6.2, z: 1.5, col: 0xa855f7 },
+        { x: -1.8, z: -3.5, col: 0xfacc15 },
+        { x: 4.2, z: -1.5, col: 0x38bdf8 },
+        { x: 5.8, z: 3.0, col: 0xfb7185 }
+      ];
+      pileOffsets.forEach(p => {
+        const g = new THREE.Group();
+        const b1 = makeBox(0.65, 0.65, 0.65, p.col);
+        b1.position.y = 0.325;
+        const b2 = makeBox(0.55, 0.55, 0.55, p.col);
+        b2.position.set(0.1, 0.92, -0.05);
+        b2.rotation.y = 0.4;
+        g.add(b1, b2);
+        g.position.set(p.x, 0, p.z);
+        g.visible = false;
+        scene.add(g);
+        teamPiles.push(g);
+      });
+
+      // --- Floating Vote Cards & 3D Animated Vote Bars (Beat 5 & Beat 7) ---
+      const voteCards = [];
+      const votes = [0, 0, 0, 0];
+      const voteHistory = [];
+
+      VOTE_CARDS_DATA.forEach((info, i) => {
+        const group = new THREE.Group();
+        const cardPivot = new THREE.Group();
+        group.add(cardPivot);
+
+        const frontTex = makeCardTexture("[" + (i + 1) + "] " + info.owner, info.title, info.color, 0, false);
+        const backTex = makeCardTexture(info.title, info.verdict, info.verdictColor, null, true);
+
+        const frontMat = new THREE.MeshBasicMaterial({ map: frontTex });
+        const backMat = new THREE.MeshBasicMaterial({ map: backTex });
+        const edgeMat = new THREE.MeshLambertMaterial({ color: 0x111827 });
+
+        const cardMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(2.6, 1.95, 0.14),
+          [edgeMat, edgeMat, edgeMat, edgeMat, frontMat, backMat]
+        );
+        cardMesh.castShadow = true;
+        cardPivot.add(cardMesh);
+
+        // Animated 3D vote bar right next to the card
+        const barBg = makeBox(0.32, 1.95, 0.12, 0x1e293b, false, false);
+        barBg.position.set(1.52, 0, 0);
+        group.add(barBg);
+
+        const barFill = makeBox(0.28, 1.0, 0.16, info.color, false, false);
+        barFill.position.set(1.52, -0.975, 0.02);
+        barFill.scale.y = 0.02;
+        group.add(barFill);
+
+        group.visible = false;
+        scene.add(group);
+
+        voteCards.push({
+          group,
+          cardPivot,
+          frontMat,
+          barFill,
+          barBg,
+          info,
+          targetFlipY: 0,
+          currentFlipY: 0,
+          currentBarH: 0.02,
+          baseX: (i - 1.5) * 3.55
+        });
+      });
+
+      function refreshVoteCardTextures() {
+        const maxVotes = Math.max(1, ...votes);
+        voteCards.forEach((vc, idx) => {
+          if (vc.frontMat.map) vc.frontMat.map.dispose();
+          vc.frontMat.map = makeCardTexture("[" + (idx + 1) + "] " + vc.info.owner, vc.info.title, vc.info.color, votes[idx], false);
+          vc.frontMat.needsUpdate = true;
+        });
+      }
+
+      // --- Camera Rig ---
+      const camState = {
+        pos: new THREE.Vector3(0, 4.5, 13),
+        look: new THREE.Vector3(0, 1.6, 0),
+        targetPos: new THREE.Vector3(0, 4.5, 13),
+        targetLook: new THREE.Vector3(0, 1.6, 0),
+        orbit: false,
+        orbitAngle: 0.3,
+        snapNext: false
+      };
+
+      const CAMERA_PRESETS = {
+        standby:          { pos: [0, 5.2, 13.5],   look: [0, 1.6, 0] },
+        plazaMedium:      { pos: [1.5, 3.6, 10.5], look: [0, 1.8, 1.5] },
+        playerPushIn:     { pos: [0.6, 2.5, 6.2],  look: [0, 2.0, 2.0] },
+        playerDeadpan:    { pos: [0.3, 2.6, 5.4],  look: [0, 2.3, 2.0] },
+        townOverview:     { pos: [6, 14, 24],      look: [0, 2.0, -8] },
+        shotTower:        { pos: [-8, 8.5, 4],     look: [-16, 10.5, -14] },
+        shotBridge:       { pos: [11, 6.5, 8],     look: [20, 0.8, -3] },
+        shotTraffic:      { pos: [6.5, 5.2, -3.2], look: [6.5, 4.6, -10.5] },
+        townWidePullback: { pos: [4, 18, 28],      look: [2, 3.0, -10] },
+        plazaWide:        { pos: [0, 5.8, 14.5],   look: [0, 1.6, 0] },
+        pushRio:          { pos: [-8.2, 2.5, 3.8],  look: [-4.6, 2.1, 1.2] },
+        pushSalsa:        { pos: [-3.8, 2.5, -5.2], look: [-1.8, 2.1, -1.6] },
+        pushDimas:        { pos: [5.6, 2.5, -3.8],  look: [1.8, 2.1, -1.6] },
+        pushNabila:       { pos: [7.2, 2.5, 4.8],   look: [4.6, 2.1, 1.2] },
+        teamOverhead:     { pos: [0, 13.5, 8.5],    look: [0, 0.8, 0] },
+        orbitPM:          { pos: [0, 3.2, 7.2],     look: [0, 1.8, 2.0], orbit: true },
+        voteFront:        { pos: [0, 3.6, 14.5],    look: [0, 2.8, 0] },
+        voteFrontClose:   { pos: [0, 3.8, 12.8],    look: [0, 3.2, 0] },
+        plazaToStudent:   { pos: [-3.8, 4.0, 13.5], look: [-7.2, 1.6, 7.5] },
+        pushStudent:      { pos: [-5.0, 2.3, 11.4], look: [-7.5, 1.8, 8.2] },
+        studentWide:      { pos: [-3.2, 4.8, 15.2], look: [-6.5, 1.6, 6.8] },
+        towerStairs:      { pos: [-7.5, 5.6, 4.2],  look: [-15.8, 3.6, -9.5] },
+        towerStairsAlign: { pos: [-6.0, 6.4, 7.2],  look: [-14.0, 2.8, -6.5] },
+        towerStairsWide:  { pos: [-4.0, 7.6, 10.5], look: [-14.0, 3.5, -8.5] },
+        talkRio:          { pos: [0.8, 2.5, 4.8],   look: [-1.5, 2.1, 1.5] },
+        talkPlayer:       { pos: [-0.8, 2.5, 4.8],  look: [1.5, 2.1, 1.5] },
+        talkPlayerTight:  { pos: [-0.4, 2.45, 4.0], look: [1.5, 2.25, 1.5] },
+        talkTwoShot:      { pos: [0, 2.6, 7.4],    look: [0, 1.9, 1.5] },
+        bridgeWalkStart:  { pos: [12, 4.8, 7.2],   look: [18, 1.5, -3] },
+        bridgeWalkMid:    { pos: [21, 5.0, 7.8],   look: [24, 1.5, -3] },
+        bridgeWalkEnd:    { pos: [28, 5.4, 7.8],   look: [29, 1.5, -3] },
+        bridgeWideFinish: { pos: [24, 9.0, 13.5],  look: [25, 1.2, -3] },
+        gdgocWelcomeView: { pos: [27.5, 4.8, 7.0], look: [35.5, 2.0, -4.5] },
+        gdgocAgileView:   { pos: [29.5, 5.5, 6.2], look: [37.5, 3.6, -7.2] },
+        bridgeToolsView:  { pos: [28.0, 5.8, 9.2], look: [37.8, 1.8, -1.8] }
+      };
+
+      function setCamera(name, snap = false) {
+        const preset = CAMERA_PRESETS[name];
+        if (!preset) return;
+        camState.orbit = !!preset.orbit;
+        camState.targetPos.set(preset.pos[0], preset.pos[1], preset.pos[2]);
+        camState.targetLook.set(preset.look[0], preset.look[1], preset.look[2]);
+        if (snap) {
+          camState.pos.copy(camState.targetPos);
+          camState.look.copy(camState.targetLook);
+          camera.position.copy(camState.pos);
+          camera.lookAt(camState.look);
+        }
+      }
+
+      // --- Deterministic Scene State Controller ---
+      let worldFrozen = false;
+      let activeSpeakerId = null;
+
+      function placeChar(c, x, z, rotY, carrying = false) {
+        c.group.position.set(x, 0, z);
+        c.group.rotation.y = rotY;
+        c.targetPos.set(x, 0, z);
+        c.targetRotY = rotY;
+        c.moving = false;
+        c.carrying = carrying;
+        if (c.carryProp) c.carryProp.visible = carrying;
+        c.leftArmPivot.rotation.set(carrying ? -0.95 : 0, 0, 0);
+        c.rightArmPivot.rotation.set(carrying ? -0.95 : 0, 0, 0);
+        c.leftLegPivot.rotation.set(0, 0, 0);
+        c.rightLegPivot.rotation.set(0, 0, 0);
+        c.headPivot.rotation.set(c.slouch, 0, 0);
+      }
+
+      function moveChar(c, x, z, rotY, speed = 4.5) {
+        c.targetPos.set(x, 0, z);
+        c.targetRotY = rotY;
+        c.walkSpeed = speed;
+        c.moving = true;
+      }
+
+      function setupBeatState(preset) {
+        worldFrozen = false;
+        activeSpeakerId = null;
+
+        // Default student at bench
+        placeChar(chars.student, -7.5, 8.2, 0.45, false);
+        playerSquash = 1.0;
+        chars.player.group.scale.y = 1.0;
+
+        // Hide vote cards & stairs & second bridge by default
+        voteCards.forEach(vc => {
+          vc.group.visible = false;
+          vc.currentFlipY = 0;
+          vc.targetFlipY = 0;
+          vc.cardPivot.rotation.y = 0;
+        });
+        teamPiles.forEach(p => p.visible = false);
+        stairBlocks.forEach((sb, idx) => {
+          sb.group.visible = false;
+          sb.active = false;
+          sb.landed = false;
+          sb.currentY = sb.targetY + 18;
+          sb.group.position.y = sb.currentY;
+        });
+        bridgeHalf2.visible = false;
+        deadEndBar.visible = true;
+        toolsSpawning = false;
+        toolsSpawnElapsed = 0;
+        toolCrates.forEach(tc => {
+          tc.group.visible = false;
+          tc.active = false;
+          tc.currentY = -2.5;
+          tc.group.position.y = -2.5;
+        });
+        gdgocGroup.visible = false;
+        gdgocAnim = { active: false, y: -5.0, targetY: 0 };
+        gdgocGroup.position.y = -5.0;
+        agileSpawning = false;
+        agileSpawnElapsed = 0;
+        agileBlocks.forEach(ab => {
+          ab.group.visible = false;
+          ab.active = false;
+          ab.currentY = -3.5;
+          ab.group.position.y = -3.5;
+        });
+
+        switch (preset) {
+          case "standby":
+          case "coldOpen":
+            badgeGroup.visible = false;
+            badgeAnim = { dropping: false, y: 1.15, vy: 0 };
+            placeChar(chars.player, 0, 2.0, 0, false);
+            placeChar(chars.rio, -18, 2, 0, false);
+            placeChar(chars.salsa, -20, -4, 0, false);
+            placeChar(chars.dimas, 18, -4, 0, false);
+            placeChar(chars.nabila, 20, 2, 0, false);
+            setCamera(preset === "standby" ? "standby" : "plazaMedium", preset === "standby");
+            break;
+
+          case "townExamples":
+            badgeGroup.visible = true;
+            badgeGroup.position.y = 1.15;
+            placeChar(chars.player, 0, 2.0, 0, false);
+            placeChar(chars.rio, -18, 2, 0, false);
+            placeChar(chars.salsa, -20, -4, 0, false);
+            placeChar(chars.dimas, 18, -4, 0, false);
+            placeChar(chars.nabila, 20, 2, 0, false);
+            break;
+
+          case "teamWalkIn":
+            badgeGroup.visible = true;
+            badgeGroup.position.y = 1.15;
+            placeChar(chars.player, 0, 2.0, 0, false);
+            placeChar(chars.rio, -11.5, 1.5, Math.PI * 0.5, true);
+            placeChar(chars.salsa, -2.0, -9.5, 0, true);
+            placeChar(chars.dimas, 2.0, -9.5, 0, true);
+            placeChar(chars.nabila, 11.5, 1.5, -Math.PI * 0.5, true);
+            break;
+
+          case "freezeOrbit":
+            worldFrozen = true;
+            badgeGroup.visible = true;
+            badgeGroup.position.y = 1.15;
+            placeChar(chars.player, 0, 2.0, 0, false);
+            placeChar(chars.rio, -4.6, 1.2, -Math.PI * 0.5, true);
+            placeChar(chars.salsa, -1.8, -1.6, Math.PI, true);
+            placeChar(chars.dimas, 1.8, -1.6, Math.PI * 0.5, true);
+            placeChar(chars.nabila, 4.6, 1.2, 0.6, true);
+            teamPiles.forEach(p => p.visible = true);
+            camState.orbitAngle = 0.2;
+            break;
+
+          case "voteStage":
+            badgeGroup.visible = true;
+            badgeGroup.position.y = 1.15;
+            placeChar(chars.player, 0, -2.5, 0, false);
+            placeChar(chars.rio, -5.3, 0, 0, false);
+            placeChar(chars.salsa, -1.78, 0, 0, false);
+            placeChar(chars.dimas, 1.78, 0, 0, false);
+            placeChar(chars.nabila, 5.3, 0, 0, false);
+            refreshVoteCardTextures();
+            voteCards.forEach(vc => {
+              vc.group.visible = true;
+              vc.group.position.set(vc.baseX, 4.6, 0);
+              vc.barBg.visible = true;
+              vc.barFill.visible = true;
+            });
+            break;
+
+          case "ignoredStudent":
+            badgeGroup.visible = true;
+            badgeGroup.position.y = 1.15;
+            placeChar(chars.player, 0, -2.5, 0, false);
+            placeChar(chars.rio, -5.3, 0, 0, false);
+            placeChar(chars.salsa, -1.78, 0, 0, false);
+            placeChar(chars.dimas, 1.78, 0, 0, false);
+            placeChar(chars.nabila, 5.3, 0, 0, false);
+            break;
+
+          case "flipVerdicts":
+            badgeGroup.visible = true;
+            badgeGroup.position.y = 1.15;
+            placeChar(chars.player, 0, -2.5, 0, false);
+            placeChar(chars.rio, -5.3, 0, 0, false);
+            placeChar(chars.salsa, -1.78, 0, 0, false);
+            placeChar(chars.dimas, 1.78, 0, 0, false);
+            placeChar(chars.nabila, 5.3, 0, 0, false);
+            refreshVoteCardTextures();
+            voteCards.forEach(vc => {
+              vc.group.visible = true;
+              vc.group.position.set(vc.baseX, 4.6, 0);
+              vc.barBg.visible = true;
+              vc.barFill.visible = true;
+            });
+            break;
+
+          case "buildStairs":
+            badgeGroup.visible = true;
+            badgeGroup.position.y = 1.15;
+            placeChar(chars.player, -10.5, -1.5, Math.PI * 0.85, false);
+            // Teammates start facing random directions, then align on block 3!
+            placeChar(chars.rio, -12.5, -0.5, -Math.PI * 0.5, false);
+            placeChar(chars.salsa, -9.0, -0.2, 0.4, false);
+            placeChar(chars.dimas, -7.2, -1.8, Math.PI * 0.35, false);
+            placeChar(chars.nabila, -14.2, -1.6, 0.2, false);
+            break;
+
+          case "punchlineTalk":
+            badgeGroup.visible = true;
+            badgeGroup.position.y = 1.15;
+            placeChar(chars.rio, -1.5, 1.5, Math.PI * 0.45, false);
+            placeChar(chars.player, 1.5, 1.5, -Math.PI * 0.45, false);
+            placeChar(chars.salsa, -8.0, -4.0, 0, false);
+            placeChar(chars.dimas, 8.0, -4.0, 0, false);
+            placeChar(chars.nabila, 10.0, -2.0, 0, false);
+            stairBlocks.forEach(sb => {
+              sb.group.visible = true;
+              sb.landed = true;
+              sb.currentY = sb.targetY;
+              sb.group.position.y = sb.targetY;
+            });
+            break;
+
+          case "closingBridge":
+            badgeGroup.visible = true;
+            badgeGroup.position.y = 1.15;
+            bridgeHalf2.visible = true;
+            deadEndBar.visible = false;
+            stairBlocks.forEach(sb => {
+              sb.group.visible = true;
+              sb.landed = true;
+              sb.currentY = sb.targetY;
+              sb.group.position.y = sb.targetY;
+            });
+            placeChar(chars.player, 13.5, -3.0, Math.PI * 0.5, false);
+            placeChar(chars.rio, 11.8, -3.9, Math.PI * 0.5, false);
+            placeChar(chars.salsa, 11.8, -2.1, Math.PI * 0.5, false);
+            placeChar(chars.dimas, 10.2, -3.9, Math.PI * 0.5, false);
+            placeChar(chars.nabila, 10.2, -2.1, Math.PI * 0.5, false);
+            break;
+
+          case "gdgocOnboarding":
+            badgeGroup.visible = true;
+            badgeGroup.position.y = 1.15;
+            bridgeHalf2.visible = true;
+            deadEndBar.visible = false;
+            stairBlocks.forEach(sb => {
+              sb.group.visible = true;
+              sb.landed = true;
+              sb.currentY = sb.targetY;
+              sb.group.position.y = sb.targetY;
+            });
+            placeChar(chars.player, 32.8, -3.0, -0.3, false);
+            placeChar(chars.rio, 31.0, -3.9, -0.3, false);
+            placeChar(chars.salsa, 31.0, -2.1, -0.3, false);
+            placeChar(chars.dimas, 29.4, -3.9, -0.3, false);
+            placeChar(chars.nabila, 29.4, -2.1, -0.3, false);
+            break;
+        }
+      }
+
+      function runAction(action) {
+        switch (action) {
+          case "dropBadge":
+            badgeGroup.visible = true;
+            badgeAnim = { dropping: true, y: 9.5, vy: 0 };
+            badgeGroup.position.y = 9.5;
+            break;
+
+          case "teamWalkIn":
+            moveChar(chars.rio, -4.6, 1.2, -Math.PI * 0.5, 2.9);
+            moveChar(chars.salsa, -1.8, -1.6, Math.PI, 2.9);
+            moveChar(chars.dimas, 1.8, -1.6, Math.PI * 0.5, 2.9);
+            moveChar(chars.nabila, 4.6, 1.2, 0.6, 2.9);
+            teamPiles.forEach(p => p.visible = true);
+            break;
+
+          case "showVoteCards":
+            voteCards.forEach(vc => {
+              vc.group.visible = true;
+              vc.targetFlipY = 0;
+            });
+            break;
+
+          case "prepareFlipCards":
+            voteCards.forEach(vc => {
+              vc.targetFlipY = 0;
+              vc.currentFlipY = 0;
+              vc.cardPivot.rotation.y = 0;
+            });
+            break;
+
+          case "flipCard0":
+          case "flipCard1":
+          case "flipCard2":
+          case "flipCard3": {
+            const idx = parseInt(action.replace("flipCard", ""), 10);
+            voteCards[idx].targetFlipY = Math.PI;
+            SoundFX.playFlip();
+            break;
+          }
+
+          case "dropStair0":
+          case "dropStair1":
+          case "dropStair2": {
+            const idx = parseInt(action.replace("dropStair", ""), 10);
+            const sb = stairBlocks[idx];
+            sb.group.visible = true;
+            sb.active = true;
+            sb.landed = false;
+            sb.currentY = sb.targetY + 14;
+            sb.velocityY = 0;
+            break;
+          }
+
+          case "alignTeam": {
+            // All four teammates turn and face the exact same direction toward the tower
+            const alignedYaw = Math.atan2(-16 - (-10.5), -11 - (-1.5));
+            chars.player.targetRotY = alignedYaw;
+            chars.rio.targetRotY = alignedYaw;
+            chars.salsa.targetRotY = alignedYaw;
+            chars.dimas.targetRotY = alignedYaw;
+            chars.nabila.targetRotY = alignedYaw;
+            break;
+          }
+
+          case "startBridgeWalk":
+            moveChar(chars.player, 32.8, -3.0, Math.PI * 0.5, 1.22);
+            moveChar(chars.rio,    31.0, -3.9, Math.PI * 0.5, 1.22);
+            moveChar(chars.salsa,  31.0, -2.1, Math.PI * 0.5, 1.22);
+            moveChar(chars.dimas,  29.4, -3.9, Math.PI * 0.5, 1.22);
+            moveChar(chars.nabila, 29.4, -2.1, Math.PI * 0.5, 1.22);
+            break;
+
+          case "showGDGOC":
+            gdgocGroup.visible = true;
+            gdgocAnim = { active: true, y: -5.0, targetY: 0 };
+            gdgocGroup.position.y = -5.0;
+            SoundFX.playVote(520);
+            break;
+
+          case "showAgilePeek":
+            agileSpawning = true;
+            agileSpawnElapsed = 0;
+            agileBlocks.forEach(ab => {
+              ab.group.visible = true;
+              ab.active = false;
+              ab.currentY = -3.5;
+              ab.group.position.y = -3.5;
+            });
+            break;
+
+          case "showTools":
+            toolsSpawning = true;
+            toolsSpawnElapsed = 0;
+            toolCrates.forEach(tc => {
+              tc.group.visible = true;
+              tc.active = false;
+              tc.currentY = -2.5;
+              tc.group.position.y = -2.5;
+            });
+            break;
+        }
+      }
+
+      function addVote(idx) {
+        if (idx < 0 || idx > 3) return;
+        votes[idx]++;
+        voteHistory.push(idx);
+        refreshVoteCardTextures();
+        SoundFX.playVote(520 + idx * 70);
+      }
+
+      function undoVote() {
+        if (voteHistory.length === 0) return;
+        const idx = voteHistory.pop();
+        if (votes[idx] > 0) votes[idx]--;
+        refreshVoteCardTextures();
+        SoundFX.playVote(360);
+      }
+
+      function resetVotes() {
+        for (let i = 0; i < 4; i++) votes[i] = 0;
+        voteHistory.length = 0;
+        refreshVoteCardTextures();
+      }
+
+      function setSpeakerId(id) {
+        activeSpeakerId = id || null;
+      }
+
+      function angleLerp(a, b, t) {
+        let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
+        if (diff < -Math.PI) diff += Math.PI * 2;
+        return a + diff * t;
+      }
+
+      // Main 3D animation update loop
+      let elapsed = 0;
+      function update(dt) {
+        elapsed += dt;
+
+        // Clouds drift slowly (frozen during Beat 4)
+        if (!worldFrozen) {
+          clouds.forEach((c, idx) => {
+            c.position.x += dt * (0.45 + (idx % 3) * 0.15);
+            if (c.position.x > 55) c.position.x = -55;
+          });
+        }
+
+        // 9-color traffic light chaotic blinking
+        if (!worldFrozen) {
+          trafficBulbs.forEach(b => {
+            const on = Math.sin(elapsed * 4.5 + b.phase * 2.1) > -0.15;
+            b.mesh.material.color.copy(b.baseColor).multiplyScalar(on ? 1.0 : 0.18);
+          });
+        }
+
+        // Badge drop physics
+        if (badgeAnim.dropping) {
+          badgeAnim.vy -= 38 * dt;
+          badgeAnim.y += badgeAnim.vy * dt;
+          if (badgeAnim.y <= 1.15) {
+            badgeAnim.y = 1.15;
+            badgeAnim.dropping = false;
+            playerSquash = 0.86;
+            SoundFX.playThud();
+          }
+          badgeGroup.position.y = badgeAnim.y;
+        }
+        playerSquash += (1.0 - playerSquash) * Math.min(1, dt * 12);
+        chars.player.group.scale.y = playerSquash;
+
+        // Stair block drops
+        stairBlocks.forEach(sb => {
+          if (sb.active && !sb.landed) {
+            sb.velocityY -= 42 * dt;
+            sb.currentY += sb.velocityY * dt;
+            if (sb.currentY <= sb.targetY) {
+              sb.currentY = sb.targetY;
+              sb.landed = true;
+              sb.active = false;
+              SoundFX.playThud();
+            }
+            sb.group.position.y = sb.currentY;
+          }
+        });
+
+        // GDGOC monument rise & Agile sneak peek cards (Beat 11)
+        if (gdgocAnim.active) {
+          gdgocAnim.y += (gdgocAnim.targetY - gdgocAnim.y) * Math.min(1, dt * 5.5);
+          gdgocGroup.position.y = gdgocAnim.y;
+          if (Math.abs(gdgocAnim.targetY - gdgocAnim.y) < 0.01) {
+            gdgocGroup.position.y = gdgocAnim.targetY;
+            gdgocAnim.active = false;
+          }
+        }
+
+        if (agileSpawning) {
+          agileSpawnElapsed += dt;
+          agileBlocks.forEach((ab, idx) => {
+            if (agileSpawnElapsed >= ab.delay) {
+              if (!ab.active) {
+                ab.active = true;
+                SoundFX.playVote(420 + idx * 55);
+              }
+              ab.currentY += (ab.targetY - ab.currentY) * Math.min(1, dt * 6);
+              ab.group.position.y = ab.currentY;
+            }
+          });
+        }
+
+        // Tool crates pop-up animation (Beat 11 sneak peek)
+        if (toolsSpawning) {
+          toolsSpawnElapsed += dt;
+          toolCrates.forEach((tc, idx) => {
+            if (toolsSpawnElapsed >= tc.delay) {
+              if (!tc.active) {
+                tc.active = true;
+                SoundFX.playVote(460 + idx * 45);
+              }
+              tc.currentY += (tc.targetY - tc.currentY) * Math.min(1, dt * 6);
+              tc.group.position.y = tc.currentY;
+            }
+          });
+        }
+
+        // Vote cards flip & animated vote bars
+        const maxVotes = Math.max(1, ...votes);
+        voteCards.forEach((vc, idx) => {
+          if (!vc.group.visible) return;
+          vc.currentFlipY += (vc.targetFlipY - vc.currentFlipY) * Math.min(1, dt * 8);
+          vc.cardPivot.rotation.y = vc.currentFlipY;
+
+          const targetH = Math.max(0.03, (votes[idx] / maxVotes) * 1.9);
+          vc.currentBarH += (targetH - vc.currentBarH) * Math.min(1, dt * 10);
+          vc.barFill.scale.y = vc.currentBarH;
+          vc.barFill.position.y = -0.975 + vc.currentBarH * 0.5;
+        });
+
+        // Characters movement, walking limbs, idle breathing, speaking head nod
+        Object.entries(chars).forEach(([id, c]) => {
+          if (worldFrozen) return;
+
+          // Smooth rotation toward target yaw
+          c.group.rotation.y = angleLerp(c.group.rotation.y, c.targetRotY, Math.min(1, dt * 7));
+
+          if (c.moving) {
+            const dx = c.targetPos.x - c.group.position.x;
+            const dz = c.targetPos.z - c.group.position.z;
+            const dist = Math.hypot(dx, dz);
+            if (dist < 0.08) {
+              c.group.position.x = c.targetPos.x;
+              c.group.position.z = c.targetPos.z;
+              c.group.position.y = 0;
+              c.moving = false;
+            } else {
+              const step = Math.min(dist, c.walkSpeed * dt);
+              c.group.position.x += (dx / dist) * step;
+              c.group.position.z += (dz / dist) * step;
+              const walkAngle = Math.atan2(dx, dz);
+              c.group.rotation.y = angleLerp(c.group.rotation.y, walkAngle, Math.min(1, dt * 10));
+
+              const swing = Math.sin(elapsed * 9.5 + c.phase) * 0.65;
+              c.leftLegPivot.rotation.x = swing;
+              c.rightLegPivot.rotation.x = -swing;
+              if (!c.carrying) {
+                c.leftArmPivot.rotation.x = -swing * 0.85;
+                c.rightArmPivot.rotation.x = swing * 0.85;
+              }
+              c.group.position.y = Math.abs(Math.sin(elapsed * 9.5 + c.phase)) * 0.08;
+            }
+          } else {
+            // Return limbs to rest + gentle breathing
+            c.group.position.y += (0 - c.group.position.y) * Math.min(1, dt * 10);
+            c.leftLegPivot.rotation.x *= Math.max(0, 1 - dt * 10);
+            c.rightLegPivot.rotation.x *= Math.max(0, 1 - dt * 10);
+
+            const restArm = c.carrying ? -0.95 : Math.sin(elapsed * 2.0 + c.phase) * 0.03;
+            c.leftArmPivot.rotation.x += (restArm - c.leftArmPivot.rotation.x) * Math.min(1, dt * 8);
+            c.rightArmPivot.rotation.x += (restArm - c.rightArmPivot.rotation.x) * Math.min(1, dt * 8);
+
+            // Subtle breathing on torso
+            c.torso.scale.y = 1 + Math.sin(elapsed * 2.2 + c.phase) * 0.015;
+          }
+
+          // Speaking head nod vs idle head
+          const isSpeaking = activeSpeakerId === id;
+          const targetHeadX = isSpeaking
+            ? c.slouch + Math.sin(elapsed * 14) * 0.11
+            : c.slouch + Math.sin(elapsed * 1.8 + c.phase) * 0.02;
+          c.headPivot.rotation.x += (targetHeadX - c.headPivot.rotation.x) * Math.min(1, dt * 14);
+        });
+
+        // Smooth cinematic camera updates + gentle idle drift
+        if (camState.orbit) {
+          camState.orbitAngle += dt * 0.36;
+          const radius = 6.2;
+          const cx = Math.sin(camState.orbitAngle) * radius;
+          const cz = 2.0 + Math.cos(camState.orbitAngle) * radius;
+          camState.pos.lerp(new THREE.Vector3(cx, 3.3, cz), Math.min(1, dt * 4));
+          camState.look.lerp(camState.targetLook, Math.min(1, dt * 4));
+          camera.position.copy(camState.pos);
+          camera.lookAt(camState.look);
+        } else {
+          const driftX = Math.sin(elapsed * 0.45) * 0.14;
+          const driftY = Math.cos(elapsed * 0.38) * 0.07;
+          camState.pos.lerp(camState.targetPos, Math.min(1, dt * 2.4));
+          camState.look.lerp(camState.targetLook, Math.min(1, dt * 2.8));
+          camera.position.set(camState.pos.x + driftX, camState.pos.y + driftY, camState.pos.z);
+          camera.lookAt(camState.look);
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      setupBeatState("standby");
+
+      return {
+        setupBeatState,
+        setCamera,
+        runAction,
+        setSpeakerId,
+        addVote,
+        undoVote,
+        resetVotes,
+        setLowQuality,
+        update
+      };
+    })();
+
+    /* =========================================================================
+     * 4. BEAT PLAYER, TYPEWRITER & PRESENTER CONTROLS
+     * ========================================================================= */
+    const BeatPlayer = (() => {
+      const beatBadge = document.getElementById("beat-badge");
+      const lowBadge = document.getElementById("low-badge");
+      const muteBadge = document.getElementById("mute-badge");
+      const timerBadge = document.getElementById("timer-badge");
+      const notesPanel = document.getElementById("presenter-notes");
+      const notesText = document.getElementById("presenter-notes-text");
+      const voteBar = document.getElementById("vote-bar");
+      const standbyHint = document.getElementById("standby-shortcuts");
+      const captionWrap = document.getElementById("caption-wrap");
+      const speakerTag = document.getElementById("speaker-tag");
+      const captionText = document.getElementById("caption-text");
+      const nextIndicator = document.getElementById("next-indicator");
+      const endCard = document.getElementById("end-card");
+
+      let currentBeatIdx = -1; // -1 = standby before Beat 1
+      let beatElapsed = 0;
+      let nextCueIdx = 0;
+      let beatDone = true;
+
+      // Typewriter state
+      let fullText = "";
+      let shownChars = 0;
+      let typeTimer = 0;
+      let isTyping = false;
+      let currentPitch = 400;
+      let blipCounter = 0;
+
+      // Presenter tools state
+      let notesVisible = false;
+      let timerVisible = false;
+      let timerRunning = false;
+      let remainingSeconds = STORY_META.totalMinutes * 60;
+      let lowMode = false;
+
+      function setCaption(speaker, text) {
+        if (text === null || text === undefined) return;
+        if (speaker && SPEAKER_STYLES[speaker]) {
+          const st = SPEAKER_STYLES[speaker];
+          speakerTag.textContent = speaker;
+          speakerTag.style.background = st.bg;
+          speakerTag.style.color = st.fg;
+          speakerTag.classList.remove("hidden");
+          currentPitch = st.pitch;
+        } else {
+          speakerTag.classList.add("hidden");
+          currentPitch = 420;
+        }
+        fullText = text;
+        shownChars = 0;
+        typeTimer = 0;
+        blipCounter = 0;
+        isTyping = true;
+        captionText.textContent = "";
+      }
+
+      function finishTyping() {
+        if (!isTyping) return;
+        shownChars = fullText.length;
+        captionText.textContent = fullText;
+        isTyping = false;
+      }
+
+      function updateHudForBeat() {
+        if (currentBeatIdx < 0) {
+          beatBadge.textContent = "Standby";
+          notesText.textContent = "Tekan Spasi atau Klik untuk memulai Beat 1.";
+          standbyHint.classList.remove("hidden");
+          voteBar.classList.add("hidden");
+          endCard.classList.add("hidden");
+          captionWrap.classList.remove("hidden");
+          nextIndicator.classList.add("ready");
+          return;
+        }
+
+        const beat = beats[currentBeatIdx];
+        beatBadge.textContent = "Beat " + beat.id + " / " + beats.length + " · " + beat.title;
+        notesText.textContent = beat.presenterNote || "";
+        standbyHint.classList.add("hidden");
+        voteBar.classList.toggle("hidden", !beat.isVoteBeat);
+      }
+
+      function startBeat(index) {
+        if (index < 0) index = 0;
+        if (index >= beats.length) return;
+
+        currentBeatIdx = index;
+        const beat = beats[currentBeatIdx];
+        beatElapsed = 0;
+        nextCueIdx = 0;
+        beatDone = false;
+
+        endCard.classList.add("hidden");
+        captionWrap.classList.remove("hidden");
+        nextIndicator.classList.remove("ready");
+
+        if (!timerRunning) timerRunning = true;
+
+        WorldEngine.setupBeatState(beat.scenePreset);
+        updateHudForBeat();
+
+        // Trigger any 0.0s cues immediately
+        processCues();
+      }
+
+      function resetAll() {
+        currentBeatIdx = -1;
+        beatElapsed = 0;
+        nextCueIdx = 0;
+        beatDone = true;
+        isTyping = false;
+        timerRunning = false;
+        remainingSeconds = STORY_META.totalMinutes * 60;
+        renderTimer();
+        WorldEngine.resetVotes();
+        WorldEngine.setupBeatState("standby");
+        setCaption(null, "Klik atau tekan Spasi untuk mulai.");
+        finishTyping();
+        updateHudForBeat();
+      }
+
+      function processCues() {
+        if (currentBeatIdx < 0) return;
+        const beat = beats[currentBeatIdx];
+        while (nextCueIdx < beat.cues.length && beatElapsed >= beat.cues[nextCueIdx].at) {
+          const cue = beat.cues[nextCueIdx];
+          if (cue.camera) WorldEngine.setCamera(cue.camera);
+          if ("speakerId" in cue) WorldEngine.setSpeakerId(cue.speakerId);
+          if (cue.action) {
+            if (cue.action === "showEndCard") {
+              endCard.classList.remove("hidden");
+              captionWrap.classList.add("hidden");
+            } else {
+              WorldEngine.runAction(cue.action);
+            }
+          }
+          if (cue.text !== undefined && cue.text !== null) {
+            setCaption(cue.speaker, cue.text);
+          }
+          nextCueIdx++;
+        }
+
+        if (nextCueIdx >= beat.cues.length && !isTyping && !beatDone) {
+          beatDone = true;
+          WorldEngine.setSpeakerId(null);
+          nextIndicator.classList.add("ready");
+        }
+      }
+
+      function handleAdvance() {
+        SoundFX.ensureCtx();
+        if (isTyping) {
+          finishTyping();
+          return;
+        }
+        if (currentBeatIdx < beats.length - 1) {
+          startBeat(currentBeatIdx + 1);
+          return;
+        }
+        // On the final beat, one more click/Space opens the welcoming End Card
+        if (currentBeatIdx === beats.length - 1 && endCard.classList.contains("hidden")) {
+          endCard.classList.remove("hidden");
+          captionWrap.classList.add("hidden");
+        }
+      }
+
+      function handlePrev() {
+        SoundFX.ensureCtx();
+        if (!endCard.classList.contains("hidden")) {
+          startBeat(beats.length - 1);
+          return;
+        }
+        if (currentBeatIdx <= 0) {
+          startBeat(0);
+        } else {
+          startBeat(currentBeatIdx - 1);
+        }
+      }
+
+      function renderTimer() {
+        const clamped = Math.max(0, Math.ceil(remainingSeconds));
+        const mins = String(Math.floor(clamped / 60)).padStart(2, "0");
+        const secs = String(clamped % 60).padStart(2, "0");
+        timerBadge.textContent = mins + ":" + secs;
+        timerBadge.classList.toggle("warning", clamped <= 30);
+      }
+
+      function update(dt) {
+        // Slower, calm typewriter advance (~22 chars/sec)
+        if (isTyping) {
+          typeTimer += dt;
+          const step = 0.044;
+          while (typeTimer >= step && shownChars < fullText.length) {
+            typeTimer -= step;
+            shownChars++;
+            const ch = fullText[shownChars - 1];
+            if (ch !== " " && blipCounter % 2 === 0) {
+              SoundFX.playBlip(currentPitch);
+            }
+            blipCounter++;
+          }
+          captionText.textContent = fullText.slice(0, shownChars);
+          if (shownChars >= fullText.length) {
+            isTyping = false;
+          }
+        }
+
+        if (currentBeatIdx >= 0 && !beatDone) {
+          beatElapsed += dt;
+          processCues();
+        }
+
+        if (timerRunning && remainingSeconds > 0) {
+          remainingSeconds = Math.max(0, remainingSeconds - dt);
+          renderTimer();
+        }
+      }
+
+      // Click anywhere on canvas stage to advance (or finish typing)
+      document.getElementById("stage").addEventListener("click", () => {
+        handleAdvance();
+      });
+
+      // Mouse vote buttons (Beat 5) stop propagation so they don't advance the beat
+      document.querySelectorAll(".vote-btn[data-vote]").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          SoundFX.ensureCtx();
+          const idx = parseInt(btn.getAttribute("data-vote"), 10);
+          WorldEngine.addVote(idx);
+        });
+      });
+
+      document.getElementById("undo-vote-btn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        SoundFX.ensureCtx();
+        WorldEngine.undoVote();
+      });
+
+      // Keyboard controls
+      window.addEventListener("keydown", (e) => {
+        if (e.repeat) return;
+        const key = e.key;
+
+        if (key === " " || key === "ArrowRight") {
+          e.preventDefault();
+          handleAdvance();
+          return;
+        }
+        if (key === "ArrowLeft") {
+          e.preventDefault();
+          handlePrev();
+          return;
+        }
+
+        // Voting keys in Beat 5
+        if (currentBeatIdx >= 0 && beats[currentBeatIdx].isVoteBeat) {
+          if (key === "1" || key === "2" || key === "3" || key === "4") {
+            SoundFX.ensureCtx();
+            WorldEngine.addVote(parseInt(key, 10) - 1);
+            return;
+          }
+          if (key === "Backspace") {
+            e.preventDefault();
+            SoundFX.ensureCtx();
+            WorldEngine.undoVote();
+            return;
+          }
+        }
+
+        // Presenter tool hotkeys
+        const lower = key.toLowerCase();
+        if (lower === "n") {
+          notesVisible = !notesVisible;
+          notesPanel.classList.toggle("hidden", !notesVisible);
+        } else if (lower === "t") {
+          timerVisible = !timerVisible;
+          timerBadge.classList.toggle("hidden", !timerVisible);
+        } else if (lower === "m") {
+          const nextMute = !SoundFX.isMuted();
+          SoundFX.setMuted(nextMute);
+          muteBadge.classList.toggle("hidden", !nextMute);
+        } else if (lower === "l") {
+          lowMode = !lowMode;
+          WorldEngine.setLowQuality(lowMode);
+          lowBadge.classList.toggle("hidden", !lowMode);
+        } else if (lower === "f") {
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(() => {});
+          } else {
+            document.exitFullscreen().catch(() => {});
+          }
+        } else if (lower === "r") {
+          resetAll();
+        }
+      });
+
+      renderTimer();
+      updateHudForBeat();
+
+      return { update };
+    })();
+
+    /* =========================================================================
+     * 5. MAIN ANIMATION LOOP
+     * ========================================================================= */
+    let lastTime = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      BeatPlayer.update(dt);
+      WorldEngine.update(dt);
+    }
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
