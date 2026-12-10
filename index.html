@@ -110,7 +110,7 @@
       display: block;
     }
 
-    /* Vote controls bar (only visible in Beat 5) */
+    /* Vote controls bar (only visible during the voting beat) */
     #vote-bar {
       position: fixed;
       bottom: 142px;
@@ -235,7 +235,7 @@
       pointer-events: none;
     }
 
-    /* End Card Overlay (Beat 10 finale) */
+    /* End Card Overlay (finale) */
     #end-card {
       position: fixed;
       inset: 0;
@@ -589,12 +589,12 @@
     /*
      * Each beat runs its `cues` automatically by timestamp (`at` in seconds),
      * then idles until the presenter clicks or presses Space / Right arrow.
-     * Beats 1-10 = Storytelling, Beat 11 = Post-story GDGOC & Sneak Peek.
+     * Story beats lead into the GDGOC Path PM onboarding finale.
      */
     const beats = [
       {
         id: 1,
-        title: "Cold open",
+        title: "The Unfortunate Promotion",
         presenterNote: "Mulai santai dan datar. Beri jeda pas badge PM jatuh ke kepala Azka.",
         scenePreset: "coldOpen",
         cues: [
@@ -629,14 +629,43 @@
       },
       {
         id: 2,
-        title: "Aturan kota",
-        presenterNote: "Kasih waktu audiens lihat tiap bangunan aneh sebelum lanjut ke kalimat berikutnya.",
+        title: "No Instructions Attached",
+        presenterNote: "Beri ruang untuk kebingungan Azka. Tidak ada briefing, training, atau petunjuk.",
+        scenePreset: "coldOpen",
+        cues: [
+          {
+            at: 0.0,
+            speaker: "Azka",
+            text: "Oke... briefing-nya di mana?",
+            camera: "playerDeadpan",
+            speakerId: "player"
+          },
+          {
+            at: 4.0,
+            speaker: "Narator",
+            text: "Tidak ada briefing. Tidak ada training. Bahkan tidak ada dokumen bernama 'mulai dari sini'.",
+            camera: "plazaMedium",
+            speakerId: null
+          },
+          {
+            at: 9.0,
+            speaker: "Azka",
+            text: "Jadi... aku harus mulai dari mana?",
+            camera: "playerPushIn",
+            speakerId: "player"
+          }
+        ]
+      },
+      {
+        id: 3,
+        title: "Everything Is Built, Nothing Works",
+        presenterNote: "Kasih waktu audiens melihat tiap bangunan aneh sebelum lanjut ke contoh berikutnya.",
         scenePreset: "townExamples",
         cues: [
           {
             at: 0.0,
             speaker: "Narator",
-            text: "Masalahnya, warga sini hobi banget langsung bikin. Mikirnya nanti.",
+            text: "Selamat datang di This Town. Warga di sini hobi banget langsung bikin. Mikirnya nanti.",
             camera: "townOverview"
           },
           {
@@ -666,162 +695,309 @@
         ]
       },
       {
-        id: 3,
-        title: "Proyek & tim Azka",
-        presenterNote: "Jelasin konteks proyeknya: bikin aplikasi buat warga dalam 7 hari, tapi tim langsung jalan sendiri-sendiri.",
+        id: 4,
+        title: "A Project Appears",
+        presenterNote: "Bangun taruhannya dengan jelas: aplikasi untuk membantu aktivitas warga dan deadline tujuh hari.",
+        scenePreset: "coldOpen",
+        cues: [
+          {
+            at: 0.0,
+            speaker: "Narator",
+            text: "Sebuah proyek datang: bikin aplikasi yang membantu warga mengatur tugas dan aktivitas mereka.",
+            camera: "playerPushIn"
+          },
+          {
+            at: 5.0,
+            speaker: "Narator",
+            text: "Waktu yang tersedia cuma tujuh hari. Tidak ada ruang untuk membangun semuanya sekaligus.",
+            camera: "plazaMedium"
+          },
+          {
+            at: 10.0,
+            speaker: "Azka",
+            text: "Oke. Kita mulai dari kenalan dulu—lalu cari tahu harus mengerjakan apa.",
+            camera: "plazaMedium",
+            speakerId: "player"
+          }
+        ]
+      },
+      {
+        id: 5,
+        title: "Meet the Team: Everyone Has an Idea",
+        presenterNote: "Kenalkan karakter lewat cara mereka berpikir. Setiap usulan masuk akal bagi orang yang mengusulkannya.",
         scenePreset: "teamWalkIn",
         cues: [
           {
             at: 0.0,
             speaker: "Narator",
-            text: "Sekarang giliran Azka. Proyek baru: bikin aplikasi buat warga. Deadline: tujuh hari.",
+            text: "Hari pertama tim berkumpul. Semua ingin membantu, meski belum sepakat harus mulai dari mana.",
             camera: "plazaWide",
             action: "teamWalkIn"
           },
           {
             at: 4.6,
             speaker: "Rio",
-            text: "Pake AI aja. Biar kelihatan canggih.",
+            text: "Rio. Kalau bisa dibikin lebih canggih, kenapa tidak?",
             camera: "pushRio",
             speakerId: "rio"
           },
           {
             at: 8.0,
             speaker: "Salsa",
-            text: "Pengingat deadline. Simpel, kelar.",
+            text: "Salsa. Aku pilih hal sederhana yang bisa langsung dipakai.",
             camera: "pushSalsa",
             speakerId: "salsa"
           },
           {
             at: 11.4,
             speaker: "Dimas",
-            text: "Sambungin ke kalender dong!",
+            text: "Dimas. Jadwalnya harus nyambung ke kalender.",
             camera: "pushDimas",
             speakerId: "dimas"
           },
           {
             at: 14.8,
             speaker: "Nabila",
-            text: "Ganti tema warna dulu. Wajib estetik.",
+            text: "Nabila. Estetik juga bagian dari pengalaman pengguna.",
             camera: "pushNabila",
             speakerId: "nabila"
           },
           {
             at: 18.4,
             speaker: "Narator",
-            text: "Empat orang. Empat ide. Semua udah mulai kerja... ke empat arah yang beda.",
+            text: "Empat orang, empat sudut pandang. Semua ingin membantu, tapi belum satu arah.",
             camera: "teamOverhead",
             speakerId: null
           }
         ]
       },
       {
-        id: 4,
-        title: "Freeze",
-        presenterNote: "INTERAKSI AUDIENS: Tanya ke peserta, 'Kalau kalian jadi Azka, pengalaman nol, cuma punya 7 hari, ngapain dulu?'",
+        id: 6,
+        title: "Too Many Ideas, Too Little Time",
+        presenterNote: "Tunjukkan tekanan saat semua ide terasa penting dan waktu terus berjalan.",
+        scenePreset: "freezeOrbit",
+        cues: [
+          {
+            at: 0.0,
+            speaker: "Rio",
+            text: "Kalau kita mulai dari AI, fitur lainnya bisa menyusul.",
+            camera: "pushRio",
+            speakerId: "rio"
+          },
+          {
+            at: 4.0,
+            speaker: "Salsa",
+            text: "Tapi kalau pengingatnya tidak ada, masalah lupa deadline tetap sama.",
+            camera: "pushSalsa",
+            speakerId: "salsa"
+          },
+          {
+            at: 8.0,
+            speaker: "Dimas",
+            text: "Kalender itu penting supaya jadwalnya tidak tercecer.",
+            camera: "pushDimas",
+            speakerId: "dimas"
+          },
+          {
+            at: 12.0,
+            speaker: "Nabila",
+            text: "Dan tampilannya juga harus bikin orang nyaman.",
+            camera: "pushNabila",
+            speakerId: "nabila"
+          },
+          {
+            at: 16.0,
+            speaker: "Azka",
+            text: "Kalau semua penting, apa yang harus kita kerjakan dulu?",
+            camera: "orbitPM",
+            speakerId: "player"
+          }
+        ]
+      },
+      {
+        id: 7,
+        title: "So, What Would You Do?",
+        presenterNote: "INTERAKSI AUDIENS: Beri waktu untuk diskusi singkat sebelum voting.",
         scenePreset: "freezeOrbit",
         cues: [
           {
             at: 0.0,
             speaker: "Narator",
-            text: "Kamu PM-nya. Pengalaman nol. Cuma punya tujuh hari. Langkah pertama: ngapain?",
+            text: "Kamu PM-nya. Tim punya empat ide dan cuma tujuh hari. Apa yang kamu lakukan lebih dulu?",
             camera: "orbitPM"
+          },
+          {
+            at: 5.0,
+            speaker: "Narator",
+            text: "Ambil beberapa detik. Tidak perlu mencari jawaban paling pintar—pikirkan langkah pertamamu.",
+            camera: "teamOverhead"
           }
         ]
       },
       {
-        id: 5,
-        title: "Voting fitur",
-        presenterNote: "Ajak peserta voting dua fitur. Pencet 1-4 di keyboard buat nambah suara, Backspace buat batal.",
+        id: 8,
+        title: "Let's Put It to a Vote",
+        presenterNote: "INTERAKSI AUDIENS: Pilih ide yang ingin didahulukan. Tombol 1–4 memberi suara, Backspace membatalkan suara terakhir.",
         scenePreset: "voteStage",
         isVoteBeat: true,
         cues: [
           {
             at: 0.0,
             speaker: "Narator",
-            text: "Waktunya cuma cukup buat dua fitur. Pilih sekarang.",
+            text: "Waktunya cuma cukup untuk mulai dari sedikit hal. Mana yang kamu pilih dulu?",
             camera: "voteFront",
             action: "showVoteCards"
           }
         ]
       },
       {
-        id: 6,
-        title: "Yang lupa ditanya",
-        presenterNote: "Ini titik baliknya: tim bikin aplikasi buat warga, tapi nggak ada yang ngobrol sama penggunanya.",
+        id: 9,
+        title: "Something Doesn't Feel Right",
+        presenterNote: "Jembatani voting ke penemuan masalah. Bangun rasa ragu sebelum menghadirkan pengguna.",
+        scenePreset: "flipVerdicts",
+        cues: [
+          {
+            at: 0.0,
+            speaker: "Narator",
+            text: "Suara sudah terkumpul. Semua tampak siap mulai bekerja.",
+            camera: "voteFront",
+            action: "prepareFlipCards"
+          },
+          {
+            at: 4.0,
+            speaker: "Azka",
+            text: "Tunggu. Kita memilih yang populer, tapi belum bertanya kepada siapa pun yang akan memakainya.",
+            camera: "voteFrontClose",
+            speakerId: "player"
+          },
+          {
+            at: 9.0,
+            speaker: "Narator",
+            text: "Di bangku plaza, seseorang sudah menunggu. Kebutuhannya jauh lebih sederhana dari dugaan mereka.",
+            camera: "plazaToStudent"
+          }
+        ]
+      },
+      {
+        id: 10,
+        title: "The Missing Person",
+        presenterNote: "Beri jeda agar audiens mendengar masalah pengguna apa adanya, tanpa buru-buru menyela dengan solusi.",
         scenePreset: "ignoredStudent",
         cues: [
           {
             at: 0.0,
             speaker: "Narator",
-            text: "Oke, dua fitur kepilih. Tapi ada satu orang yang dari tadi nggak diajak ngomong.",
+            text: "Ada satu orang yang belum diajak bicara: warga yang seharusnya dibantu aplikasi ini.",
             camera: "plazaToStudent"
           },
           {
             at: 4.8,
             speaker: "Mahasiswa",
-            text: "Aku nggak minta macem-macem kok. Cuma sering lupa tugas mana yang deadline hari ini.",
+            text: "Aku cuma sering lupa tugas mana yang harus dikumpulkan hari ini.",
             camera: "pushStudent",
             speakerId: "student"
           },
           {
             at: 10.6,
             speaker: "Narator",
-            text: "Masalahnya cuma satu. Solusinya ada empat. Nggak ada yang nanya ke dia duluan.",
+            text: "Kalau ada satu tempat yang ngasih tahu deadline terdekat, itu sudah ngebantu banget.",
             camera: "studentWide",
-            speakerId: null
+            speakerId: "student"
           }
         ]
       },
       {
-        id: 7,
-        title: "Cek ulang voting",
-        presenterNote: "Sambungkan hasil voting audiens tadi dengan curhatan mahasiswa barusan.",
+        id: 11,
+        title: "Wait, We Never Asked Them",
+        presenterNote: "Jadikan ini turning point. Beri anggota tim ruang untuk bereaksi, bukan hanya Azka.",
+        scenePreset: "ignoredStudent",
+        cues: [
+          {
+            at: 0.0,
+            speaker: "Azka",
+            text: "Kita debat panjang soal solusinya. Tapi belum sekali pun bertanya soal masalahnya.",
+            camera: "pushStudent",
+            speakerId: "player"
+          },
+          {
+            at: 5.0,
+            speaker: "Rio",
+            text: "Berarti AI-ku mungkin menjawab pertanyaan yang bahkan belum dia punya.",
+            camera: "pushRio",
+            speakerId: "rio"
+          },
+          {
+            at: 9.5,
+            speaker: "Salsa",
+            text: "Pengingat deadline bisa membantu. Tapi kita perlu cek lagi ke warga lain juga.",
+            camera: "pushSalsa",
+            speakerId: "salsa"
+          },
+          {
+            at: 14.0,
+            speaker: "Dimas",
+            text: "Kalender bisa menyusul setelah kita paham alur harian mereka.",
+            camera: "pushDimas",
+            speakerId: "dimas"
+          },
+          {
+            at: 18.5,
+            speaker: "Nabila",
+            text: "Dan tampilan yang bagus tetap penting—kalau memang sudah waktunya.",
+            camera: "pushNabila",
+            speakerId: "nabila"
+          }
+        ]
+      },
+      {
+        id: 12,
+        title: "Looking at the Ideas Again",
+        presenterNote: "Reveal hasil kartu satu per satu. Fitur yang ditunda bukan berarti ide yang buruk.",
         scenePreset: "flipVerdicts",
         cues: [
           {
             at: 0.0,
             speaker: "Narator",
-            text: "Coba kita cek lagi pilihanmu tadi.",
+            text: "Sekarang kita lihat lagi empat ide itu.",
             camera: "voteFront",
             action: "prepareFlipCards"
           },
           {
-            at: 2.2,
+            at: 4.0,
             action: "flipCard1",
             speaker: null,
-            text: "Deadline Reminder: \"Pas banget sama masalahnya.\""
+            text: "Deadline Reminder: paling dekat dengan masalah yang diceritakan."
           },
           {
-            at: 4.8,
+            at: 8.0,
             action: "flipCard2",
             speaker: null,
-            text: "Calendar Integration: \"Lumayan ngebantu.\""
+            text: "Calendar Integration: bisa membantu setelah kebutuhan alurnya lebih jelas."
           },
           {
-            at: 7.4,
+            at: 12.0,
             action: "flipCard0",
             speaker: null,
-            text: "AI Assistant: \"Keren sih. Tapi nggak dibutuhin.\""
+            text: "AI Assistant: menarik, tapi belum menjawab kebutuhan hari ini."
           },
           {
-            at: 10.0,
+            at: 16.0,
             action: "flipCard3",
             speaker: null,
-            text: "Custom Themes: \"Nanti aja kalau sempet.\""
+            text: "Custom Themes: tetap berharga, hanya bukan hal pertama yang harus dibangun."
           },
           {
-            at: 12.8,
+            at: 21.0,
             speaker: "Narator",
-            text: "Pilihanmu tadi mungkin udah bener. Bedanya, sekarang kamu tahu alasannya.",
+            text: "Kita tidak membuang ide. Kita memilih urutannya berdasarkan kebutuhan.",
             camera: "voteFrontClose"
           }
         ]
       },
       {
-        id: 8,
-        title: "Tangga dibangun",
-        presenterNote: "Tiga prinsip PM muncul jadi tangga gedung 20 lantai: Understand, Prioritize, Align.",
+        id: 13,
+        title: "A Different Way to Work",
+        presenterNote: "Gunakan tangga sebagai metafora keputusan yang berurutan: pahami, prioritaskan, lalu selaraskan.",
         scenePreset: "buildStairs",
         cues: [
           {
@@ -858,8 +1034,51 @@
         ]
       },
       {
-        id: 9,
-        title: "Punchline",
+        id: 14,
+        title: "One Team, One Direction",
+        presenterNote: "Bangun montage yang terasa sebagai hasil perubahan cara kerja, bukan daftar teori.",
+        scenePreset: "closingBridge",
+        cues: [
+          {
+            at: 0.0,
+            speaker: "Narator",
+            text: "Kali ini, tim tidak mulai dari empat arah. Mereka mulai dari satu kebutuhan yang sama.",
+            camera: "bridgeWalkStart",
+            action: "startBridgeWalk"
+          },
+          {
+            at: 5.0,
+            speaker: "Salsa",
+            text: "Aku mulai dari pengingat yang sederhana dan jelas.",
+            camera: "bridgeWalkMid",
+            speakerId: "salsa"
+          },
+          {
+            at: 9.5,
+            speaker: "Dimas",
+            text: "Aku bantu pastikan jadwalnya mudah diikuti.",
+            camera: "bridgeWalkEnd",
+            speakerId: "dimas"
+          },
+          {
+            at: 14.0,
+            speaker: "Nabila",
+            text: "Aku rapikan alurnya supaya warga tidak perlu menebak-nebak.",
+            camera: "bridgeWalkEnd",
+            speakerId: "nabila"
+          },
+          {
+            at: 18.5,
+            speaker: "Rio",
+            text: "Dan AI? Kita simpan dulu. Sekarang kita tahu kenapa.",
+            camera: "bridgeWideFinish",
+            speakerId: "rio"
+          }
+        ]
+      },
+      {
+        id: 15,
+        title: "So, What Does a PM Actually Do?",
         presenterNote: "Mainkan dialog Azka dan Rio dengan tempo santai. Tahan jeda sebentar setelah Azka bilang 'Nanya.'",
         scenePreset: "punchlineTalk",
         cues: [
@@ -915,70 +1134,103 @@
         ]
       },
       {
-        id: 10,
-        title: "Akhir cerita",
-        presenterNote: "Tutup bagian storytelling dengan tenang. Klik sekali lagi untuk masuk ke sesi bareng GDGOC & sneak peek.",
+        id: 16,
+        title: "A Different Kind of Town",
+        presenterNote: "Tutup konflik kota dengan tenang. Hubungkan perubahan fisik dengan perubahan cara berpikir.",
         scenePreset: "closingBridge",
         cues: [
           {
             at: 0.0,
             speaker: null,
-            text: "Jadi PM nggak harus paling jago teknis.",
+            text: "Gedung punya tangga. Jembatan, tujuan. Warga mendapat solusi yang bisa dipakai.",
             camera: "bridgeWalkStart",
             action: "startBridgeWalk"
           },
           {
             at: 4.6,
             speaker: null,
-            text: "Nggak harus punya semua jawaban.",
+            text: "Kita tidak harus membangun paling banyak. Kita harus mulai dari hal yang tepat.",
             camera: "bridgeWalkMid"
           },
           {
             at: 9.2,
             speaker: null,
-            text: "Cukup tahu pertanyaan yang tepat—biar semua gerak bareng.",
+            text: "Perubahan dimulai saat seseorang mau mendengarkan sebelum membangun.",
             camera: "bridgeWalkEnd"
           },
           {
             at: 14.2,
             speaker: "Narator",
-            text: "Di kota ini, PM yang dicari bukan yang paling jago bikin. Tapi yang bikin satu tim jalan ke arah yang sama.",
+            text: "Di kota ini, satu tim bisa bergerak bersama karena mereka tahu masalah yang sedang diselesaikan.",
             camera: "bridgeWideFinish"
           }
         ]
       },
       {
-        id: 11,
-        title: "Bareng GDGOC & Sneak Peek",
-        presenterNote: "Sesi setelah cerita: sambut peserta ke Path PM bareng GDGOC, kenalin materi Agile & 6 tools. Klik terakhir buka kartu penutup.",
+        id: 17,
+        title: "Not the End of the Story",
+        presenterNote: "Beri jeda reflektif sebelum transisi ke perjalanan onboarding.",
+        scenePreset: "closingBridge",
+        cues: [
+          {
+            at: 0.0,
+            speaker: "Azka",
+            text: "Satu proyek selesai. Tapi aku masih harus banyak belajar.",
+            camera: "bridgeWalkStart",
+            speakerId: "player"
+          },
+          {
+            at: 5.0,
+            speaker: "Narator",
+            text: "Menjadi PM bukan berarti langsung punya semua jawaban. Ini soal terus belajar.",
+            camera: "bridgeWideFinish"
+          },
+          {
+            at: 11.0,
+            speaker: "Narator",
+            text: "Dan perjalanan Azka—seperti perjalananmu—baru saja dimulai.",
+            camera: "bridgeWalkEnd"
+          }
+        ]
+      },
+      {
+        id: 18,
+        title: "Your Journey with GDGOC",
+        presenterNote: "Sambut peserta ke Path PM. Pastikan setiap cue materi dan tools tampil sebelum kartu penutup bisa dibuka.",
         scenePreset: "gdgocOnboarding",
         cues: [
           {
             at: 0.0,
             speaker: "Narator",
-            text: "Ceritanya selesai. Tapi perjalananmu baru mau mulai.",
+            text: "Kamu tidak harus memulai semuanya sendirian. Bersama GDGOC, kita akan belajar jadi Project Manager selangkah demi selangkah.",
             camera: "gdgocWelcomeView"
           },
           {
-            at: 4.5,
+            at: 5.5,
             speaker: "Narator",
-            text: "Kamu nggak harus mulai semuanya sendiri. Sekarang kamu bakal ditemani GDGOC buat bangun perjalananmu jadi Project Manager.",
+            text: "Di Path PM, kita akan mengenal dasar-dasar PM, cara berpikir Agile, dan riset untuk memahami kebutuhan pengguna.",
             camera: "gdgocWelcomeView",
             action: "showGDGOC"
           },
           {
-            at: 11.2,
+            at: 12.0,
             speaker: "Narator",
-            text: "Di Path PM nanti, kamu bakal kenalan sama prinsip Agile, riset user, cara nentuin prioritas, sampai sprint bareng tim.",
+            text: "Lalu belajar memprioritaskan pekerjaan, merencanakan sprint, berkolaborasi, dan mengevaluasi hasil bersama tim.",
             camera: "gdgocAgileView",
             action: "showAgilePeek"
           },
           {
-            at: 18.0,
+            at: 19.0,
             speaker: "Narator",
-            text: "Plus, ini bekal tools yang bakal langsung kamu pake di perjalananmu nanti.",
+            text: "Kita juga akan mencoba tools yang membantu ide, tugas, desain, komunikasi, dan feedback tetap terhubung.",
             camera: "bridgeToolsView",
             action: "showTools"
+          },
+          {
+            at: 25.0,
+            speaker: "Narator",
+            text: "Kamu tidak perlu sudah ahli untuk mulai. Cukup bawa rasa ingin tahu—dan berani bertanya.",
+            camera: "gdgocWelcomeView"
           }
         ]
       }
@@ -1112,7 +1364,7 @@
       dirLight.shadow.mapSize.height = 2048;
       dirLight.shadow.camera.near = 5;
       dirLight.shadow.camera.far = 130;
-      const d = 42;
+      const d = 56;
       dirLight.shadow.camera.left = -d;
       dirLight.shadow.camera.right = d;
       dirLight.shadow.camera.top = d;
@@ -1362,9 +1614,9 @@
       }
 
       [
-        [-14, 4, 1.0], [-14, 12, 1.15], [-6, 13, 0.9], [14, 6, 1.1],
-        [14, 13, 0.95], [-26, -6, 1.2], [-26, 8, 1.0], [28, 6, 1.1],
-        [-8, -22, 1.1], [2, -24, 1.0]
+        [-14, 4, 1.0], [-14, 12, 1.15], [-11, 16, 0.9], [14, 15, 1.0],
+        [14, -19, 1.0], [-26, -6, 1.2], [-26, 8, 1.0], [48, -11, 1.15],
+        [49, 4, 1.05], [-8, -22, 1.1], [2, -24, 1.0]
       ].forEach(([x, z, s]) => addTree(x, z, s));
 
       function addHouse(x, z, w, h, d, bodyCol, roofCol, rotY = 0) {
@@ -1407,7 +1659,7 @@
         clouds.push(cg);
       }
 
-      // --- Landmark 1: 20-Story Stairless Tower (Beat 2 Shot A + Beat 8 Stairs) ---
+      // --- Landmark 1: 20-Story Stairless Tower (town tour and stair reveal) ---
       const towerGroup = new THREE.Group();
       towerGroup.position.set(-16, 0, -14);
       scene.add(towerGroup);
@@ -1438,7 +1690,7 @@
       towerRoof.position.y = 22.25;
       towerGroup.add(towerRoof);
 
-      // Three big stair blocks for Beat 8 (positioned leading up to the tower front)
+      // Three big stair blocks positioned leading up to the tower front
       const stairBlocks = [];
       const stairSpecs = [
         { x: -16, z: -4.2, targetY: 1.0,  w: 6.4, h: 2.0, d: 2.8, text: STAIR_BLOCKS_DATA[0] },
@@ -1472,7 +1724,7 @@
         });
       });
 
-      // --- Landmark 2: Lake & Bridge to Nowhere (Beat 2 Shot B + Beat 10 Complete Bridge) ---
+      // --- Landmark 2: Lake & Bridge to Nowhere ---
       const lake = new THREE.Mesh(
         new THREE.BoxGeometry(19, 0.14, 15),
         new THREE.MeshLambertMaterial({ color: 0x2563eb })
@@ -1508,7 +1760,7 @@
       bridgeHalf1.add(deadEndBar);
       scene.add(bridgeHalf1);
 
-      // Bridge second half (revealed in Beat 10)
+      // Bridge second half, revealed after the team aligns
       const bridgeHalf2 = new THREE.Group();
       const deck2 = makeBox(10.5, 0.35, 3.6, 0x92400e);
       deck2.position.set(26.8, 0.45, -3);
@@ -1523,7 +1775,7 @@
       bridgeHalf2.visible = false;
       scene.add(bridgeHalf2);
 
-      // --- 3D PM Tool Crates on the far shore (Beat 10 Sneak Peek) ---
+      // --- 3D PM Tool Crates on the far shore ---
       function makeToolTexture(tool) {
         const c = document.createElement("canvas");
         c.width = 256;
@@ -1617,7 +1869,7 @@
       let toolsSpawnElapsed = 0;
       let toolsSpawning = false;
 
-      // --- 3D GDGOC Welcome Monument & Agile Sneak Peek Cards (Beat 11) ---
+      // --- 3D GDGOC Welcome Monument & Agile Sneak Peek Cards ---
       function makeGDGOCTexture() {
         const c = document.createElement("canvas");
         c.width = 640;
@@ -1689,7 +1941,7 @@
       let agileSpawning = false;
       let agileSpawnElapsed = 0;
 
-      // --- Landmark 3: 9-Color Traffic Light (Beat 2 Shot C) ---
+      // --- Landmark 3: 9-Color Traffic Light ---
       const trafficGroup = new THREE.Group();
       trafficGroup.position.set(6.5, 0, -10.5);
       scene.add(trafficGroup);
@@ -1719,7 +1971,7 @@
         }
       }
 
-      // Bench for ignored student (Beat 6)
+      // Bench for the ignored student
       const benchGroup = new THREE.Group();
       benchGroup.position.set(-9.5, 0, 8.2);
       const seat = makeBox(2.6, 0.2, 0.9, 0x92400e);
@@ -1806,7 +2058,7 @@
           group.add(pack);
         }
 
-        // Optional carried building material block (Beat 3)
+        // Optional carried building material block
         let carryProp = null;
         if (carryColor !== null) {
           carryProp = makeBox(0.56, 0.56, 0.56, carryColor);
@@ -1863,7 +2115,7 @@
       let badgeAnim = { dropping: false, y: 1.15, vy: 0 };
       let playerSquash = 1.0;
 
-      // Small scattered "random building" block piles in Beat 3
+      // Small scattered "random building" block piles
       const teamPiles = [];
       const pileOffsets = [
         { x: -6.2, z: 1.5, col: 0xa855f7 },
@@ -1885,7 +2137,7 @@
         teamPiles.push(g);
       });
 
-      // --- Floating Vote Cards & 3D Animated Vote Bars (Beat 5 & Beat 7) ---
+      // --- Floating Vote Cards & 3D Animated Vote Bars ---
       const voteCards = [];
       const votes = [0, 0, 0, 0];
       const voteHistory = [];
@@ -1989,9 +2241,9 @@
         bridgeWalkMid:    { pos: [21, 5.0, 7.8],   look: [24, 1.5, -3] },
         bridgeWalkEnd:    { pos: [28, 5.4, 7.8],   look: [29, 1.5, -3] },
         bridgeWideFinish: { pos: [24, 9.0, 13.5],  look: [25, 1.2, -3] },
-        gdgocWelcomeView: { pos: [27.5, 4.8, 7.0], look: [35.5, 2.0, -4.5] },
-        gdgocAgileView:   { pos: [29.5, 5.5, 6.2], look: [37.5, 3.6, -7.2] },
-        bridgeToolsView:  { pos: [28.0, 5.8, 9.2], look: [37.8, 1.8, -1.8] }
+        gdgocWelcomeView: { pos: [25.5, 4.8, 7.2], look: [35.5, 2.2, -4.5] },
+        gdgocAgileView:   { pos: [29.0, 5.4, 7.5], look: [37.5, 3.4, -7.0] },
+        bridgeToolsView:  { pos: [27.5, 5.8, 9.5], look: [37.2, 2.0, -2.5] }
       };
 
       function setCamera(name, snap = false) {
@@ -2376,7 +2628,7 @@
       function update(dt) {
         elapsed += dt;
 
-        // Clouds drift slowly (frozen during Beat 4)
+        // Clouds drift slowly (frozen during audience reflection beats)
         if (!worldFrozen) {
           clouds.forEach((c, idx) => {
             c.position.x += dt * (0.45 + (idx % 3) * 0.15);
@@ -2422,7 +2674,7 @@
           }
         });
 
-        // GDGOC monument rise & Agile sneak peek cards (Beat 11)
+        // GDGOC monument rise & Agile sneak peek cards
         if (gdgocAnim.active) {
           gdgocAnim.y += (gdgocAnim.targetY - gdgocAnim.y) * Math.min(1, dt * 5.5);
           gdgocGroup.position.y = gdgocAnim.y;
@@ -2446,7 +2698,7 @@
           });
         }
 
-        // Tool crates pop-up animation (Beat 11 sneak peek)
+        // Tool crates pop-up animation
         if (toolsSpawning) {
           toolsSpawnElapsed += dt;
           toolCrates.forEach((tc, idx) => {
@@ -2729,6 +2981,7 @@
           finishTyping();
           return;
         }
+        if (!beatDone) return;
         if (currentBeatIdx < beats.length - 1) {
           startBeat(currentBeatIdx + 1);
           return;
@@ -2797,7 +3050,7 @@
         handleAdvance();
       });
 
-      // Mouse vote buttons (Beat 5) stop propagation so they don't advance the beat
+      // Vote buttons stop propagation so they don't advance the beat
       document.querySelectorAll(".vote-btn[data-vote]").forEach(btn => {
         btn.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -2829,7 +3082,7 @@
           return;
         }
 
-        // Voting keys in Beat 5
+        // Voting keyboard controls
         if (currentBeatIdx >= 0 && beats[currentBeatIdx].isVoteBeat) {
           if (key === "1" || key === "2" || key === "3" || key === "4") {
             SoundFX.ensureCtx();
