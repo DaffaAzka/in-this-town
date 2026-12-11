@@ -374,10 +374,29 @@
       font-weight: 700;
       color: #374151;
     }
+
+    #rule-banner {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #dc2626;
+      color: #ffffff;
+      border: 3px solid #111827;
+      box-shadow: 4px 4px 0 #111827;
+      padding: 5px 16px;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      z-index: 20;
+      pointer-events: none;
+    }
+    #rule-banner.ok { background: #16a34a; }
   </style>
 </head>
 <body>
   <canvas id="stage"></canvas>
+  <div id="rule-banner">Aturan kota: dilarang nanya</div>
 
   <div id="top-hud">
     <div class="hud-group">
@@ -396,10 +415,10 @@
   </div>
 
   <div id="vote-bar" class="hidden">
-    <button class="vote-btn" data-vote="0"><span class="key-tag">1</span> AI Assistant</button>
-    <button class="vote-btn" data-vote="1"><span class="key-tag">2</span> Deadline Reminder</button>
-    <button class="vote-btn" data-vote="2"><span class="key-tag">3</span> Calendar Integration</button>
-    <button class="vote-btn" data-vote="3"><span class="key-tag">4</span> Custom Themes</button>
+    <button class="vote-btn" data-vote="0"><span class="key-tag">1</span> Asisten AI</button>
+    <button class="vote-btn" data-vote="1"><span class="key-tag">2</span> Pengingat deadline</button>
+    <button class="vote-btn" data-vote="2"><span class="key-tag">3</span> Kalender</button>
+    <button class="vote-btn" data-vote="3"><span class="key-tag">4</span> Tema warna</button>
     <button class="vote-btn undo-btn" id="undo-vote-btn"><span class="key-tag">Backspace</span> Batal</button>
   </div>
 
@@ -419,18 +438,18 @@
     <div id="end-card-panel">
       <div id="end-card-badge">GDGOC &middot; Path PM</div>
       <h1 id="end-card-title">Plot Twist: You're the PM!</h1>
-      <p id="end-card-tagline">No experience? No problem. Let's make things happen.</p>
-      <div id="end-card-welcome">Kamu nggak mulai sendirian—bareng GDGOC, ini langkah awalmu jadi Project Manager.</div>
+      <p id="end-card-tagline">Belum pernah jadi PM? Pas, kita mulai dari nol.</p>
+      <div id="end-card-welcome">Kamu enggak mulai sendirian. Ada GDGOC yang nemenin langkah pertamamu jadi PM.</div>
 
-      <div id="tools-section-label">Yang Bakal Kita Pelajari (Sneak Peek)</div>
+      <div id="tools-section-label">Yang bakal kita pelajari</div>
       <div id="agile-strip">
         <span class="agile-pill">Prinsip Agile</span>
-        <span class="agile-pill">User Research</span>
-        <span class="agile-pill">Prioritization</span>
-        <span class="agile-pill">Sprint &amp; Review</span>
+        <span class="agile-pill">Riset pengguna</span>
+        <span class="agile-pill">Prioritas</span>
+        <span class="agile-pill">Sprint dan review</span>
       </div>
 
-      <div id="tools-section-label">Tools yang Bakal Kamu Pake</div>
+      <div id="tools-section-label">Tools yang bakal kamu pakai</div>
       <div id="tools-grid">
         <div class="tool-tile">
           <svg class="tool-icon" viewBox="0 0 36 36" aria-hidden="true">
@@ -513,61 +532,41 @@
   </div>
 
   <script src="three.min.js"></script>
+  <script>window.THREE || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');</script>
   <script>
     /* =========================================================================
      * 1. STORY DATA (Editable without touching the 3D engine or beat player)
      * ========================================================================= */
     const STORY_META = {
       title: "Plot Twist: You're the PM!",
-      tagline: "No experience? No problem. Let's make things happen.",
+      tagline: "Belum pernah jadi PM? Pas, kita mulai dari nol.",
+      rule: "Aturan kota: dilarang nanya",
+      ruleOk: "Aturan baru: boleh nanya",
       totalMinutes: 6
     };
 
     const SPEAKER_STYLES = {
-      "Narator":   { bg: "#334155", fg: "#ffffff", pitch: 380 },
-      "Azka":      { bg: "#2563eb", fg: "#ffffff", pitch: 440 },
-      "Rio":       { bg: "#dc2626", fg: "#ffffff", pitch: 540 },
-      "Salsa":     { bg: "#16a34a", fg: "#ffffff", pitch: 580 },
-      "Dimas":     { bg: "#0284c7", fg: "#ffffff", pitch: 460 },
-      "Nabila":    { bg: "#9333ea", fg: "#ffffff", pitch: 610 },
-      "Mahasiswa": { bg: "#ca8a04", fg: "#ffffff", pitch: 340 }
+      "Narator": { bg: "#334155", fg: "#ffffff", pitch: 380 },
+      "Azka":    { bg: "#2563eb", fg: "#ffffff", pitch: 440 },
+      "Wahid":   { bg: "#dc2626", fg: "#ffffff", pitch: 540 },
+      "Lia":     { bg: "#16a34a", fg: "#ffffff", pitch: 580 },
+      "Indra":   { bg: "#0284c7", fg: "#ffffff", pitch: 460 },
+      "Serlin":  { bg: "#9333ea", fg: "#ffffff", pitch: 610 },
+      "Niko":    { bg: "#64748b", fg: "#ffffff", pitch: 340 },
+      "Bintang": { bg: "#d97706", fg: "#ffffff", pitch: 400 }
     };
 
     const VOTE_CARDS_DATA = [
-      {
-        title: "AI Assistant",
-        owner: "Rio",
-        color: "#dc2626",
-        verdict: "Keren sih. Tapi nggak dibutuhin.",
-        verdictColor: "#ea580c"
-      },
-      {
-        title: "Deadline Reminder",
-        owner: "Salsa",
-        color: "#16a34a",
-        verdict: "Pas banget sama masalahnya.",
-        verdictColor: "#16a34a"
-      },
-      {
-        title: "Calendar Integration",
-        owner: "Dimas",
-        color: "#0284c7",
-        verdict: "Lumayan ngebantu.",
-        verdictColor: "#0284c7"
-      },
-      {
-        title: "Custom Themes",
-        owner: "Nabila",
-        color: "#9333ea",
-        verdict: "Nanti aja kalau sempet.",
-        verdictColor: "#64748b"
-      }
+      { title: "Asisten AI", owner: "Wahid", color: "#dc2626", verdict: "Keren. Belum ada yang minta.", verdictColor: "#ea580c" },
+      { title: "Pengingat deadline", owner: "Lia", color: "#16a34a", verdict: "Ini yang warga butuh.", verdictColor: "#16a34a" },
+      { title: "Kalender", owner: "Indra", color: "#0284c7", verdict: "Berguna. Tapi nanti.", verdictColor: "#0284c7" },
+      { title: "Tema warna", owner: "Serlin", color: "#9333ea", verdict: "Kalau waktunya sisa.", verdictColor: "#64748b" }
     ];
 
     const STAIR_BLOCKS_DATA = [
-      "Understand: masalah aslinya apa?",
-      "Prioritize: mana yang dibangun duluan?",
-      "Align: semua udah satu arah belum?"
+      "Tanya dulu. Masalahnya apa?",
+      "Pilih satu. Yang paling butuh.",
+      "Samain arah. Semua ngerti?"
     ];
 
     const PM_TOOLS_DATA = [
@@ -580,659 +579,225 @@
     ];
 
     const AGILE_PEEK_DATA = [
-      { title: "Prinsip Agile", sub: "Kerja bertahap & adaptif", color: "#2563eb" },
-      { title: "User Research", sub: "Tanya masalah sebelum bikin", color: "#16a34a" },
-      { title: "Prioritization", sub: "Pilih mana yang penting dulu", color: "#eab308" },
-      { title: "Sprint & Review", sub: "Cek bareng tim tiap minggu", color: "#dc2626" }
+      { title: "Prinsip Agile", sub: "Kerja per tahap", color: "#2563eb" },
+      { title: "Riset pengguna", sub: "Tanya sebelum bikin", color: "#16a34a" },
+      { title: "Prioritas", sub: "Pilih yang duluan", color: "#eab308" },
+      { title: "Sprint dan review", sub: "Cek bareng tiap minggu", color: "#dc2626" }
     ];
 
     /*
-     * Each beat runs its `cues` automatically by timestamp (`at` in seconds),
-     * then idles until the presenter clicks or presses Space / Right arrow.
-     * Story beats lead into the GDGOC Path PM onboarding finale.
+     * Script helpers. Cue times are computed from text length (typewriter speed plus a read pause),
+     * so lines never cut each other off. Add `hold: seconds` to a cue to stretch the pause after it.
+     * Camera names: a preset, "face:<id>" / "face:<id>:tight" (close-up that follows that character),
+     * or "followTeam" (tracks the team while they walk).
      */
+    const WHO = {
+      Narator: ["Narator", null], Azka: ["Azka", "player"], Wahid: ["Wahid", "wahid"], Lia: ["Lia", "lia"],
+      Indra: ["Indra", "indra"], Serlin: ["Serlin", "serlin"], Niko: ["Niko", "niko"], Bintang: ["Bintang", "bintang"]
+    };
+    const say = (who, text, camera, extra) =>
+      Object.assign({ speaker: WHO[who][0], speakerId: WHO[who][1], text: text, camera: camera }, extra || {});
+    const act = (action, camera, extra) => Object.assign({ action: action, camera: camera }, extra || {});
+    const flip = (n, text) => ({ action: "flipCard" + n, speaker: "Narator", speakerId: null, text: text, camera: "voteFront" });
+
+    function timeline(cues) {
+      let t = 0;
+      cues.forEach(c => {
+        c.at = Math.round(t * 100) / 100;
+        const len = c.text ? c.text.length : 0;
+        const hold = c.hold !== undefined ? c.hold : (len ? 1.4 : 0.8);
+        t = c.at + len * 0.046 + hold;
+      });
+      return cues;
+    }
+
     const beats = [
       {
-        id: 1,
-        title: "The Unfortunate Promotion",
-        presenterNote: "Mulai santai dan datar. Beri jeda pas badge PM jatuh ke kepala Azka.",
+        id: 1, title: "Aturan kota",
+        presenterNote: "Santai dan datar. Biarkan papan aturannya kebaca dulu.",
         scenePreset: "coldOpen",
-        cues: [
-          {
-            at: 0.0,
-            speaker: "Narator",
-            text: "Di kota ini, jangan pernah keceplosan bilang 'biar aku yang urus'.",
-            camera: "plazaMedium",
-            speakerId: null
-          },
-          {
-            at: 5.2,
-            speaker: "Azka",
-            text: "Biar aku yang urus.",
-            camera: "playerPushIn",
-            speakerId: "player"
-          },
-          {
-            at: 7.4,
-            speaker: null,
-            text: null,
-            action: "dropBadge"
-          },
-          {
-            at: 9.0,
-            speaker: "Narator",
-            text: "Selamat, Azka. Kamu sekarang PM. Nggak ada briefing. Nggak ada training.",
-            camera: "playerDeadpan",
-            speakerId: null
-          }
-        ]
+        cues: timeline([
+          say("Narator", "Di kota ini cuma ada satu aturan: dilarang nanya.", "plazaMedium"),
+          say("Narator", "Mau bangun apa aja boleh. Buat siapa, jangan ditanya.", "signShot"),
+          say("Narator", "Warganya patuh banget.", "plazaWide")
+        ])
       },
       {
-        id: 2,
-        title: "No Instructions Attached",
-        presenterNote: "Beri ruang untuk kebingungan Azka. Tidak ada briefing, training, atau petunjuk.",
-        scenePreset: "coldOpen",
-        cues: [
-          {
-            at: 0.0,
-            speaker: "Azka",
-            text: "Oke... briefing-nya di mana?",
-            camera: "playerDeadpan",
-            speakerId: "player"
-          },
-          {
-            at: 4.0,
-            speaker: "Narator",
-            text: "Tidak ada briefing. Tidak ada training. Bahkan tidak ada dokumen bernama 'mulai dari sini'.",
-            camera: "plazaMedium",
-            speakerId: null
-          },
-          {
-            at: 9.0,
-            speaker: "Azka",
-            text: "Jadi... aku harus mulai dari mana?",
-            camera: "playerPushIn",
-            speakerId: "player"
-          }
-        ]
-      },
-      {
-        id: 3,
-        title: "Everything Is Built, Nothing Works",
-        presenterNote: "Kasih waktu audiens melihat tiap bangunan aneh sebelum lanjut ke contoh berikutnya.",
+        id: 2, title: "Hasilnya kelihatan",
+        presenterNote: "Kasih waktu audiens ketawa di tiap bangunan aneh.",
         scenePreset: "townExamples",
-        cues: [
-          {
-            at: 0.0,
-            speaker: "Narator",
-            text: "Selamat datang di This Town. Warga di sini hobi banget langsung bikin. Mikirnya nanti.",
-            camera: "townOverview"
-          },
-          {
-            at: 4.8,
-            speaker: "Narator",
-            text: "Gedung dua puluh lantai. Tangganya? Belum kepikiran.",
-            camera: "shotTower"
-          },
-          {
-            at: 9.8,
-            speaker: "Narator",
-            text: "Jembatan di tengah danau. Ujungnya ke mana? Belum kepikiran.",
-            camera: "shotBridge"
-          },
-          {
-            at: 14.8,
-            speaker: "Narator",
-            text: "Lampu merah sembilan warna. Artinya apa? Belum kepikiran.",
-            camera: "shotTraffic"
-          },
-          {
-            at: 19.8,
-            speaker: "Narator",
-            text: "Semua kelar tepat waktu. Cuma ya... nggak ada yang bisa pake.",
-            camera: "townWidePullback"
-          }
-        ]
+        cues: timeline([
+          say("Narator", "Hasilnya bisa kamu lihat sendiri.", "townOverview"),
+          say("Narator", "Gedung 20 lantai. Tangganya enggak ada.", "shotTower"),
+          say("Narator", "Jembatan di tengah danau. Ujungnya ke mana, enggak ada yang tahu.", "shotBridge"),
+          say("Narator", "Lampu lalu lintas 9 warna. Warga udah nyerah, mereka lewat aja.", "shotTraffic"),
+          say("Narator", "Semua proyek kelar tepat waktu. Cuma enggak ada yang bisa dipakai.", "townWidePullback")
+        ])
       },
       {
-        id: 4,
-        title: "A Project Appears",
-        presenterNote: "Bangun taruhannya dengan jelas: aplikasi untuk membantu aktivitas warga dan deadline tujuh hari.",
+        id: 3, title: "Azka keceplosan",
+        presenterNote: "Jeda sebentar pas badge jatuh. Biarkan muka Azka yang ngomong.",
         scenePreset: "coldOpen",
-        cues: [
-          {
-            at: 0.0,
-            speaker: "Narator",
-            text: "Sebuah proyek datang: bikin aplikasi yang membantu warga mengatur tugas dan aktivitas mereka.",
-            camera: "playerPushIn"
-          },
-          {
-            at: 5.0,
-            speaker: "Narator",
-            text: "Waktu yang tersedia cuma tujuh hari. Tidak ada ruang untuk membangun semuanya sekaligus.",
-            camera: "plazaMedium"
-          },
-          {
-            at: 10.0,
-            speaker: "Azka",
-            text: "Oke. Kita mulai dari kenalan dulu—lalu cari tahu harus mengerjakan apa.",
-            camera: "plazaMedium",
-            speakerId: "player"
-          }
-        ]
+        cues: timeline([
+          say("Narator", "Sampai suatu pagi, Azka keceplosan.", "plazaMedium"),
+          say("Azka", "Biar aku yang urus.", "face:player", { hold: 0.9 }),
+          act("dropBadge", null, { hold: 2.0 }),
+          say("Narator", "Badge PM jatuh tepat di kepalanya. Enggak ada briefing. Enggak ada training.", "playerDeadpan"),
+          say("Azka", "Oke. Terus aku ngapain?", "face:player:tight")
+        ])
       },
       {
-        id: 5,
-        title: "Meet the Team: Everyone Has an Idea",
-        presenterNote: "Kenalkan karakter lewat cara mereka berpikir. Setiap usulan masuk akal bagi orang yang mengusulkannya.",
+        id: 4, title: "Proyek 7 hari",
+        presenterNote: "Tegasin taruhannya: 7 hari, 4 orang, 4 ide.",
+        scenePreset: "townExamples",
+        cues: timeline([
+          say("Narator", "Proyek pertamanya langsung datang: bikin aplikasi yang bantu warga ngatur tugas.", "plazaMedium"),
+          say("Narator", "Waktunya 7 hari. Anggotanya 4 orang, dan semuanya udah punya ide sendiri.", "plazaWide"),
+          say("Azka", "Oke, kenalan dulu.", "face:player")
+        ])
+      },
+      {
+        id: 5, title: "Empat orang, empat ide",
+        presenterNote: "Tiap orang punya alasan yang masuk akal. Jangan ada yang dibikin jadi bodoh.",
         scenePreset: "teamWalkIn",
-        cues: [
-          {
-            at: 0.0,
-            speaker: "Narator",
-            text: "Hari pertama tim berkumpul. Semua ingin membantu, meski belum sepakat harus mulai dari mana.",
-            camera: "plazaWide",
-            action: "teamWalkIn"
-          },
-          {
-            at: 4.6,
-            speaker: "Rio",
-            text: "Rio. Kalau bisa dibikin lebih canggih, kenapa tidak?",
-            camera: "pushRio",
-            speakerId: "rio"
-          },
-          {
-            at: 8.0,
-            speaker: "Salsa",
-            text: "Salsa. Aku pilih hal sederhana yang bisa langsung dipakai.",
-            camera: "pushSalsa",
-            speakerId: "salsa"
-          },
-          {
-            at: 11.4,
-            speaker: "Dimas",
-            text: "Dimas. Jadwalnya harus nyambung ke kalender.",
-            camera: "pushDimas",
-            speakerId: "dimas"
-          },
-          {
-            at: 14.8,
-            speaker: "Nabila",
-            text: "Nabila. Estetik juga bagian dari pengalaman pengguna.",
-            camera: "pushNabila",
-            speakerId: "nabila"
-          },
-          {
-            at: 18.4,
-            speaker: "Narator",
-            text: "Empat orang, empat sudut pandang. Semua ingin membantu, tapi belum satu arah.",
-            camera: "teamOverhead",
-            speakerId: null
-          }
-        ]
+        cues: timeline([
+          say("Narator", "Tim Azka datang. Masing-masing bawa ide yang menurut mereka paling penting.", "plazaWide", { action: "teamWalkIn" }),
+          say("Wahid", "Wahid. Bikin asisten AI aja. Keren, kan?", "face:wahid"),
+          say("Lia", "Lia. Pengingat deadline. Simpel, langsung kepake.", "face:lia"),
+          say("Indra", "Indra. Harus nyambung ke kalender.", "face:indra"),
+          say("Serlin", "Serlin. Tampilannya yang cantik dulu. Orang suka yang enak dilihat.", "face:serlin"),
+          say("Narator", "Semua ide masuk akal. Cuma waktunya 7 hari, jadi enggak mungkin semuanya jadi.", "teamOverhead")
+        ])
       },
       {
-        id: 6,
-        title: "Too Many Ideas, Too Little Time",
-        presenterNote: "Tunjukkan tekanan saat semua ide terasa penting dan waktu terus berjalan.",
+        id: 6, title: "Semua merasa paling penting",
+        presenterNote: "Biarkan ributnya terasa. Kalimat Azka di akhir jadi pintu ke voting.",
         scenePreset: "freezeOrbit",
-        cues: [
-          {
-            at: 0.0,
-            speaker: "Rio",
-            text: "Kalau kita mulai dari AI, fitur lainnya bisa menyusul.",
-            camera: "pushRio",
-            speakerId: "rio"
-          },
-          {
-            at: 4.0,
-            speaker: "Salsa",
-            text: "Tapi kalau pengingatnya tidak ada, masalah lupa deadline tetap sama.",
-            camera: "pushSalsa",
-            speakerId: "salsa"
-          },
-          {
-            at: 8.0,
-            speaker: "Dimas",
-            text: "Kalender itu penting supaya jadwalnya tidak tercecer.",
-            camera: "pushDimas",
-            speakerId: "dimas"
-          },
-          {
-            at: 12.0,
-            speaker: "Nabila",
-            text: "Dan tampilannya juga harus bikin orang nyaman.",
-            camera: "pushNabila",
-            speakerId: "nabila"
-          },
-          {
-            at: 16.0,
-            speaker: "Azka",
-            text: "Kalau semua penting, apa yang harus kita kerjakan dulu?",
-            camera: "orbitPM",
-            speakerId: "player"
-          }
-        ]
+        cues: timeline([
+          say("Wahid", "Kalau AI-nya jadi, fitur lain tinggal nempel.", "face:wahid"),
+          say("Lia", "Kalau orang lupa deadline, AI-mu mau jawab apa?", "face:lia"),
+          say("Indra", "Makanya kalender dulu. Semua jadwal jadi satu tempat.", "face:indra"),
+          say("Serlin", "Kalau tampilannya jelek, enggak ada yang mau buka.", "face:serlin"),
+          say("Azka", "Oke. Kalau semuanya penting, berarti enggak ada yang penting.", "orbitPM")
+        ])
       },
       {
-        id: 7,
-        title: "So, What Would You Do?",
-        presenterNote: "INTERAKSI AUDIENS: Beri waktu untuk diskusi singkat sebelum voting.",
+        id: 7, title: "Giliran kamu",
+        presenterNote: "INTERAKSI: kasih 30 detik buat diskusi sama orang di sebelahnya.",
         scenePreset: "freezeOrbit",
-        cues: [
-          {
-            at: 0.0,
-            speaker: "Narator",
-            text: "Kamu PM-nya. Tim punya empat ide dan cuma tujuh hari. Apa yang kamu lakukan lebih dulu?",
-            camera: "orbitPM"
-          },
-          {
-            at: 5.0,
-            speaker: "Narator",
-            text: "Ambil beberapa detik. Tidak perlu mencari jawaban paling pintar—pikirkan langkah pertamamu.",
-            camera: "teamOverhead"
-          }
-        ]
+        cues: timeline([
+          say("Narator", "Sekarang kamu yang jadi PM. 4 ide, 7 hari. Mana yang dikerjain duluan?", "orbitPM"),
+          say("Narator", "Diskusi 30 detik sama orang di sebelahmu. Jawabannya boleh beda-beda.", "teamOverhead")
+        ])
       },
       {
-        id: 8,
-        title: "Let's Put It to a Vote",
-        presenterNote: "INTERAKSI AUDIENS: Pilih ide yang ingin didahulukan. Tombol 1–4 memberi suara, Backspace membatalkan suara terakhir.",
+        id: 8, title: "Voting",
+        presenterNote: "INTERAKSI: tekan 1 sampai 4 buat nambah suara, Backspace buat batal.",
         scenePreset: "voteStage",
         isVoteBeat: true,
-        cues: [
-          {
-            at: 0.0,
-            speaker: "Narator",
-            text: "Waktunya cuma cukup untuk mulai dari sedikit hal. Mana yang kamu pilih dulu?",
-            camera: "voteFront",
-            action: "showVoteCards"
-          }
-        ]
+        cues: timeline([
+          say("Narator", "Angkat tangan buat ide pilihanmu. Satu orang, satu suara.", "voteFront", { action: "showVoteCards" })
+        ])
       },
       {
-        id: 9,
-        title: "Something Doesn't Feel Right",
-        presenterNote: "Jembatani voting ke penemuan masalah. Bangun rasa ragu sebelum menghadirkan pengguna.",
+        id: 9, title: "Ada yang kelewat",
+        presenterNote: "Jangan bahas hasil voting dulu. Biar audiens ngerasa ada yang kelewat.",
         scenePreset: "flipVerdicts",
-        cues: [
-          {
-            at: 0.0,
-            speaker: "Narator",
-            text: "Suara sudah terkumpul. Semua tampak siap mulai bekerja.",
-            camera: "voteFront",
-            action: "prepareFlipCards"
-          },
-          {
-            at: 4.0,
-            speaker: "Azka",
-            text: "Tunggu. Kita memilih yang populer, tapi belum bertanya kepada siapa pun yang akan memakainya.",
-            camera: "voteFrontClose",
-            speakerId: "player"
-          },
-          {
-            at: 9.0,
-            speaker: "Narator",
-            text: "Di bangku plaza, seseorang sudah menunggu. Kebutuhannya jauh lebih sederhana dari dugaan mereka.",
-            camera: "plazaToStudent"
-          }
-        ]
+        cues: timeline([
+          say("Narator", "Suara udah masuk. Apa pun hasilnya, tim siap langsung ngerjain.", "voteFront", { action: "prepareFlipCards" }),
+          say("Azka", "Bentar. Kita milih yang paling rame, tapi belum ada yang nanya siapa yang bakal pakai.", "voteFrontClose"),
+          say("Narator", "Padahal dari tadi, di bangku taman, ada 2 orang yang nunggu ditanya.", "plazaToStudent")
+        ])
       },
       {
-        id: 10,
-        title: "The Missing Person",
-        presenterNote: "Beri jeda agar audiens mendengar masalah pengguna apa adanya, tanpa buru-buru menyela dengan solusi.",
+        id: 10, title: "Dua warga di bangku taman",
+        presenterNote: "Pelan aja. Biarkan keluhan Niko dan Bintang kedengaran apa adanya.",
         scenePreset: "ignoredStudent",
-        cues: [
-          {
-            at: 0.0,
-            speaker: "Narator",
-            text: "Ada satu orang yang belum diajak bicara: warga yang seharusnya dibantu aplikasi ini.",
-            camera: "plazaToStudent"
-          },
-          {
-            at: 4.8,
-            speaker: "Mahasiswa",
-            text: "Aku cuma sering lupa tugas mana yang harus dikumpulkan hari ini.",
-            camera: "pushStudent",
-            speakerId: "student"
-          },
-          {
-            at: 10.6,
-            speaker: "Narator",
-            text: "Kalau ada satu tempat yang ngasih tahu deadline terdekat, itu sudah ngebantu banget.",
-            camera: "studentWide",
-            speakerId: "student"
-          }
-        ]
+        cues: timeline([
+          say("Narator", "Azka ngelakuin hal yang dilarang di kota ini.", "plazaToStudent", { action: "azkaToBench", hold: 2.4 }),
+          say("Azka", "Permisi. Kalian paling susah di bagian apa?", "studentWide"),
+          say("Niko", "Aku sering lupa tugas mana yang deadline-nya hari ini.", "face:niko"),
+          say("Bintang", "Aku cuma mau tahu jadwal rapat RT. Grup WA-nya 400 chat.", "face:bintang"),
+          say("Azka", "Dua-duanya takut ketinggalan info.", "face:player")
+        ])
       },
       {
-        id: 11,
-        title: "Wait, We Never Asked Them",
-        presenterNote: "Jadikan ini turning point. Beri anggota tim ruang untuk bereaksi, bukan hanya Azka.",
-        scenePreset: "ignoredStudent",
-        cues: [
-          {
-            at: 0.0,
-            speaker: "Azka",
-            text: "Kita debat panjang soal solusinya. Tapi belum sekali pun bertanya soal masalahnya.",
-            camera: "pushStudent",
-            speakerId: "player"
-          },
-          {
-            at: 5.0,
-            speaker: "Rio",
-            text: "Berarti AI-ku mungkin menjawab pertanyaan yang bahkan belum dia punya.",
-            camera: "pushRio",
-            speakerId: "rio"
-          },
-          {
-            at: 9.5,
-            speaker: "Salsa",
-            text: "Pengingat deadline bisa membantu. Tapi kita perlu cek lagi ke warga lain juga.",
-            camera: "pushSalsa",
-            speakerId: "salsa"
-          },
-          {
-            at: 14.0,
-            speaker: "Dimas",
-            text: "Kalender bisa menyusul setelah kita paham alur harian mereka.",
-            camera: "pushDimas",
-            speakerId: "dimas"
-          },
-          {
-            at: 18.5,
-            speaker: "Nabila",
-            text: "Dan tampilan yang bagus tetap penting—kalau memang sudah waktunya.",
-            camera: "pushNabila",
-            speakerId: "nabila"
-          }
-        ]
-      },
-      {
-        id: 12,
-        title: "Looking at the Ideas Again",
-        presenterNote: "Reveal hasil kartu satu per satu. Fitur yang ditunda bukan berarti ide yang buruk.",
+        id: 11, title: "Ide dilihat ulang",
+        presenterNote: "Suara audiens bisa jadi bahan bercanda. Idenya enggak salah, urutannya yang meleset.",
         scenePreset: "flipVerdicts",
-        cues: [
-          {
-            at: 0.0,
-            speaker: "Narator",
-            text: "Sekarang kita lihat lagi empat ide itu.",
-            camera: "voteFront",
-            action: "prepareFlipCards"
-          },
-          {
-            at: 4.0,
-            action: "flipCard1",
-            speaker: null,
-            text: "Deadline Reminder: paling dekat dengan masalah yang diceritakan."
-          },
-          {
-            at: 8.0,
-            action: "flipCard2",
-            speaker: null,
-            text: "Calendar Integration: bisa membantu setelah kebutuhan alurnya lebih jelas."
-          },
-          {
-            at: 12.0,
-            action: "flipCard0",
-            speaker: null,
-            text: "AI Assistant: menarik, tapi belum menjawab kebutuhan hari ini."
-          },
-          {
-            at: 16.0,
-            action: "flipCard3",
-            speaker: null,
-            text: "Custom Themes: tetap berharga, hanya bukan hal pertama yang harus dibangun."
-          },
-          {
-            at: 21.0,
-            speaker: "Narator",
-            text: "Kita tidak membuang ide. Kita memilih urutannya berdasarkan kebutuhan.",
-            camera: "voteFrontClose"
-          }
-        ]
+        cues: timeline([
+          say("Wahid", "Berarti AI-ku jawab pertanyaan yang belum ada yang tanya.", "face:wahid", { action: "prepareFlipCards" }),
+          flip(1, "Pengingat deadline pas banget buat Niko. Ini yang dikerjain duluan."),
+          flip(2, "Kalender berguna buat Bintang, setelah pengingatnya jalan."),
+          flip(0, "Asisten AI keren, tapi belum ada warga yang minta."),
+          flip(3, "Tema warna boleh, kalau waktunya sisa."),
+          say("Narator", "Enggak ada ide yang dibuang. Cuma diurutin dari yang paling dibutuhin.", "voteFrontClose")
+        ])
       },
       {
-        id: 13,
-        title: "A Different Way to Work",
-        presenterNote: "Gunakan tangga sebagai metafora keputusan yang berurutan: pahami, prioritaskan, lalu selaraskan.",
+        id: 12, title: "Tangga buat gedung",
+        presenterNote: "Tiap anak tangga jatuh barengan sama kalimatnya.",
         scenePreset: "buildStairs",
-        cues: [
-          {
-            at: 0.0,
-            speaker: null,
-            text: "Understand: masalah aslinya apa?",
-            camera: "towerStairs",
-            action: "dropStair0"
-          },
-          {
-            at: 4.2,
-            speaker: null,
-            text: "Prioritize: mana yang dibangun duluan?",
-            camera: "towerStairs",
-            action: "dropStair1"
-          },
-          {
-            at: 8.4,
-            speaker: null,
-            text: "Align: semua udah satu arah belum?",
-            camera: "towerStairsAlign",
-            action: "dropStair2"
-          },
-          {
-            at: 9.4,
-            action: "alignTeam"
-          },
-          {
-            at: 12.6,
-            speaker: "Narator",
-            text: "Akhirnya gedungnya punya tangga.",
-            camera: "towerStairsWide"
-          }
-        ]
+        cues: timeline([
+          say("Narator", "Azka mulai dari bagian yang paling enggak keren: nanya.", "towerStairs", { action: "dropStair0" }),
+          say("Narator", "Habis itu milih satu ide. Cuma satu.", "towerStairs", { action: "dropStair1" }),
+          act("dropStair2", "towerStairsAlign", { hold: 1.0 }),
+          act("alignTeam", null, { hold: 0.6 }),
+          say("Narator", "Terakhir, mastiin semua orang ngadep ke arah yang sama.", "towerStairsAlign"),
+          say("Narator", "Gedung 20 lantai itu akhirnya punya tangga.", "towerStairsWide")
+        ])
       },
       {
-        id: 14,
-        title: "One Team, One Direction",
-        presenterNote: "Bangun montage yang terasa sebagai hasil perubahan cara kerja, bukan daftar teori.",
-        scenePreset: "closingBridge",
-        cues: [
-          {
-            at: 0.0,
-            speaker: "Narator",
-            text: "Kali ini, tim tidak mulai dari empat arah. Mereka mulai dari satu kebutuhan yang sama.",
-            camera: "bridgeWalkStart",
-            action: "startBridgeWalk"
-          },
-          {
-            at: 5.0,
-            speaker: "Salsa",
-            text: "Aku mulai dari pengingat yang sederhana dan jelas.",
-            camera: "bridgeWalkMid",
-            speakerId: "salsa"
-          },
-          {
-            at: 9.5,
-            speaker: "Dimas",
-            text: "Aku bantu pastikan jadwalnya mudah diikuti.",
-            camera: "bridgeWalkEnd",
-            speakerId: "dimas"
-          },
-          {
-            at: 14.0,
-            speaker: "Nabila",
-            text: "Aku rapikan alurnya supaya warga tidak perlu menebak-nebak.",
-            camera: "bridgeWalkEnd",
-            speakerId: "nabila"
-          },
-          {
-            at: 18.5,
-            speaker: "Rio",
-            text: "Dan AI? Kita simpan dulu. Sekarang kita tahu kenapa.",
-            camera: "bridgeWideFinish",
-            speakerId: "rio"
-          }
-        ]
-      },
-      {
-        id: 15,
-        title: "So, What Does a PM Actually Do?",
-        presenterNote: "Mainkan dialog Azka dan Rio dengan tempo santai. Tahan jeda sebentar setelah Azka bilang 'Nanya.'",
+        id: 13, title: "Kerjaan PM",
+        presenterNote: "Tahan jeda 2 detik sebelum 'Nanya.' Itu punchline-nya.",
         scenePreset: "punchlineTalk",
-        cues: [
-          {
-            at: 0.0,
-            speaker: "Rio",
-            text: "Eh, Azka, kamu bisa ngoding?",
-            camera: "talkRio",
-            speakerId: "rio"
-          },
-          {
-            at: 2.6,
-            speaker: "Azka",
-            text: "Nggak.",
-            camera: "talkPlayer",
-            speakerId: "player"
-          },
-          {
-            at: 4.7,
-            speaker: "Rio",
-            text: "Bisa desain?",
-            camera: "talkRio",
-            speakerId: "rio"
-          },
-          {
-            at: 6.8,
-            speaker: "Azka",
-            text: "Nggak.",
-            camera: "talkPlayer",
-            speakerId: "player"
-          },
-          {
-            at: 9.0,
-            speaker: "Rio",
-            text: "Lah, terus kerjaanmu ngapain?",
-            camera: "talkRio",
-            speakerId: "rio"
-          },
-          {
-            at: 11.8,
-            speaker: "Azka",
-            text: "Nanya.",
-            camera: "talkPlayerTight",
-            speakerId: "player"
-          },
-          {
-            at: 14.8,
-            speaker: "Narator",
-            text: "Kedengerannya sepele. Padahal itu kerjaan paling susah di kota ini.",
-            camera: "talkTwoShot",
-            speakerId: null
-          }
-        ]
+        cues: timeline([
+          say("Wahid", "Eh Azka, kamu bisa ngoding?", "face:wahid"),
+          say("Azka", "Enggak.", "face:player"),
+          say("Wahid", "Bisa desain?", "face:wahid"),
+          say("Azka", "Enggak.", "face:player"),
+          say("Wahid", "Lah, terus kerjaanmu apa?", "face:wahid", { hold: 2.6 }),
+          say("Azka", "Nanya.", "face:player:tight", { hold: 2.2 }),
+          say("Narator", "Kedengarannya sepele. Padahal di kota ini, itu kerjaan paling nekat.", "talkTwoShot"),
+          act("flipSign", "signShot", { hold: 1.4 }),
+          say("Narator", "Besoknya, papan di plaza ganti tulisan.", "signShot")
+        ])
       },
       {
-        id: 16,
-        title: "A Different Kind of Town",
-        presenterNote: "Tutup konflik kota dengan tenang. Hubungkan perubahan fisik dengan perubahan cara berpikir.",
+        id: 14, title: "Satu tim, satu arah",
+        presenterNote: "Tiap anggota nyebut kerjaannya sambil jalan. Serlin nyambung ke keluhan Bintang tadi.",
         scenePreset: "closingBridge",
-        cues: [
-          {
-            at: 0.0,
-            speaker: null,
-            text: "Gedung punya tangga. Jembatan, tujuan. Warga mendapat solusi yang bisa dipakai.",
-            camera: "bridgeWalkStart",
-            action: "startBridgeWalk"
-          },
-          {
-            at: 4.6,
-            speaker: null,
-            text: "Kita tidak harus membangun paling banyak. Kita harus mulai dari hal yang tepat.",
-            camera: "bridgeWalkMid"
-          },
-          {
-            at: 9.2,
-            speaker: null,
-            text: "Perubahan dimulai saat seseorang mau mendengarkan sebelum membangun.",
-            camera: "bridgeWalkEnd"
-          },
-          {
-            at: 14.2,
-            speaker: "Narator",
-            text: "Di kota ini, satu tim bisa bergerak bersama karena mereka tahu masalah yang sedang diselesaikan.",
-            camera: "bridgeWideFinish"
-          }
-        ]
+        cues: timeline([
+          say("Narator", "Proyek berikutnya jalan beda. Semua mulai dari masalah yang sama.", "followTeam", { action: "startBridgeWalk" }),
+          say("Lia", "Aku bikin pengingatnya. Satu tombol, selesai.", "followTeam"),
+          say("Indra", "Kalendernya aku sambungin habis ini. Urutannya udah jelas.", "followTeam"),
+          say("Serlin", "Aku rapiin tampilannya biar Bintang enggak bingung lagi.", "followTeam"),
+          say("Wahid", "AI-nya aku simpen dulu. Sekarang aku tahu kapan dipakainya.", "followTeam")
+        ])
       },
       {
-        id: 17,
-        title: "Not the End of the Story",
-        presenterNote: "Beri jeda reflektif sebelum transisi ke perjalanan onboarding.",
-        scenePreset: "closingBridge",
-        cues: [
-          {
-            at: 0.0,
-            speaker: "Azka",
-            text: "Satu proyek selesai. Tapi aku masih harus banyak belajar.",
-            camera: "bridgeWalkStart",
-            speakerId: "player"
-          },
-          {
-            at: 5.0,
-            speaker: "Narator",
-            text: "Menjadi PM bukan berarti langsung punya semua jawaban. Ini soal terus belajar.",
-            camera: "bridgeWideFinish"
-          },
-          {
-            at: 11.0,
-            speaker: "Narator",
-            text: "Dan perjalanan Azka—seperti perjalananmu—baru saja dimulai.",
-            camera: "bridgeWalkEnd"
-          }
-        ]
+        id: 15, title: "Badge jatuh lagi",
+        presenterNote: "Ini plot twist-nya. Tunjuk audiens pas narator bilang 'kamu'.",
+        scenePreset: "badgePass",
+        cues: timeline([
+          say("Narator", "Seminggu kemudian, badge PM jatuh lagi.", "endShot", { hold: 1.0 }),
+          act("dropBadgeWahid", null, { hold: 1.8 }),
+          say("Wahid", "Hah? Aku?", "face:wahid"),
+          say("Azka", "Iya. Mulai dari nanya aja.", "face:player"),
+          say("Narator", "Minggu depan bisa jatuh ke kamu. Mending udah tahu mulai dari mana.", "endShot")
+        ])
       },
       {
-        id: 18,
-        title: "Your Journey with GDGOC",
-        presenterNote: "Sambut peserta ke Path PM. Pastikan setiap cue materi dan tools tampil sebelum kartu penutup bisa dibuka.",
+        id: 16, title: "Path PM bareng GDGOC",
+        presenterNote: "Masuk ke penawaran Path PM. Tunggu semua kartu muncul sebelum lanjut.",
         scenePreset: "gdgocOnboarding",
-        cues: [
-          {
-            at: 0.0,
-            speaker: "Narator",
-            text: "Kamu tidak harus memulai semuanya sendirian. Bersama GDGOC, kita akan belajar jadi Project Manager selangkah demi selangkah.",
-            camera: "gdgocWelcomeView"
-          },
-          {
-            at: 5.5,
-            speaker: "Narator",
-            text: "Di Path PM, kita akan mengenal dasar-dasar PM, cara berpikir Agile, dan riset untuk memahami kebutuhan pengguna.",
-            camera: "gdgocWelcomeView",
-            action: "showGDGOC"
-          },
-          {
-            at: 12.0,
-            speaker: "Narator",
-            text: "Lalu belajar memprioritaskan pekerjaan, merencanakan sprint, berkolaborasi, dan mengevaluasi hasil bersama tim.",
-            camera: "gdgocAgileView",
-            action: "showAgilePeek"
-          },
-          {
-            at: 19.0,
-            speaker: "Narator",
-            text: "Kita juga akan mencoba tools yang membantu ide, tugas, desain, komunikasi, dan feedback tetap terhubung.",
-            camera: "bridgeToolsView",
-            action: "showTools"
-          },
-          {
-            at: 25.0,
-            speaker: "Narator",
-            text: "Kamu tidak perlu sudah ahli untuk mulai. Cukup bawa rasa ingin tahu—dan berani bertanya.",
-            camera: "gdgocWelcomeView"
-          }
-        ]
+        cues: timeline([
+          say("Narator", "Kalau kamu mau latihan sebelum badge itu jatuh, ada Path PM di GDGOC.", "gdgocWelcomeView", { hold: 1.2 }),
+          say("Narator", "Kita mulai dari dasar PM, cara kerja Agile, dan riset buat tahu masalah pengguna.", "gdgocWelcomeView", { action: "showGDGOC" }),
+          say("Narator", "Lanjut belajar milih mana yang dikerjain dulu, nyusun sprint, dan evaluasi bareng tim.", "gdgocAgileView", { action: "showAgilePeek" }),
+          say("Narator", "Alatnya juga kita pakai langsung: Miro, Trello, Figma, Discord, Google Analytics, dan Google Form.", "bridgeToolsView", { action: "showTools" }),
+          say("Narator", "Belum pernah jadi PM juga enggak masalah. Azka aja mulainya dari kejatuhan badge.", "gdgocWelcomeView")
+        ])
       }
     ];
 
@@ -1344,10 +909,29 @@
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      // Keep the same flat toy colors on every three.js version
+      if (THREE.ColorManagement) {
+        if ("enabled" in THREE.ColorManagement) THREE.ColorManagement.enabled = false;
+        if ("legacyMode" in THREE.ColorManagement) THREE.ColorManagement.legacyMode = true;
+      }
+      if ("useLegacyLights" in renderer) renderer.useLegacyLights = true;
+      if (THREE.LinearSRGBColorSpace && "outputColorSpace" in renderer) renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x8fd3f4);
-      scene.fog = new THREE.Fog(0x8fd3f4, 58, 128);
+      (function () {
+        const sky = document.createElement("canvas");
+        sky.width = 16;
+        sky.height = 256;
+        const g = sky.getContext("2d");
+        const grad = g.createLinearGradient(0, 0, 0, 256);
+        grad.addColorStop(0, "#3f98ee");
+        grad.addColorStop(0.55, "#9ad7fb");
+        grad.addColorStop(1, "#fff1cf");
+        g.fillStyle = grad;
+        g.fillRect(0, 0, 16, 256);
+        scene.background = new THREE.CanvasTexture(sky);
+      })();
+      scene.fog = new THREE.Fog(0xcfe9f7, 58, 128);
 
       const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 220);
       camera.position.set(0, 5.5, 14);
@@ -1358,7 +942,7 @@
       scene.add(hemiLight);
 
       const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.88);
-      dirLight.position.set(28, 44, 24);
+      dirLight.position.set(40, 30, 22);
       dirLight.castShadow = true;
       dirLight.shadow.mapSize.width = 2048;
       dirLight.shadow.mapSize.height = 2048;
@@ -1409,26 +993,46 @@
         const ctx = c.getContext("2d");
         ctx.fillStyle = skinHex;
         ctx.fillRect(0, 0, 128, 128);
-
         ctx.fillStyle = "#111827";
+        ctx.strokeStyle = "#111827";
+        ctx.lineCap = "round";
         if (tired) {
-          // Droopy half-lidded eyes + flat tired mouth
+          // Droopy half-lidded eyes + flat mouth
           ctx.fillRect(30, 48, 20, 8);
           ctx.fillRect(78, 48, 20, 8);
           ctx.fillStyle = "#92400e";
           ctx.fillRect(30, 56, 20, 4);
           ctx.fillRect(78, 56, 20, 4);
           ctx.fillStyle = "#111827";
-          ctx.fillRect(46, 88, 36, 6);
+          ctx.fillRect(46, 90, 36, 6);
         } else {
-          // Classic deadpan blocky eyes + small flat mouth
-          ctx.fillRect(34, 42, 16, 20);
-          ctx.fillRect(78, 42, 16, 20);
-          ctx.fillRect(46, 84, 36, 7);
+          // Classic Roblox smile
+          ctx.beginPath(); ctx.ellipse(42, 54, 8, 12, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(86, 54, 8, 12, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 8;
+          ctx.beginPath(); ctx.arc(64, 76, 26, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke();
         }
         const tex = new THREE.CanvasTexture(c);
         tex.magFilter = THREE.NearestFilter;
         return tex;
+      }
+
+      function makeNameTag(name) {
+        const c = document.createElement("canvas");
+        c.width = 256;
+        c.height = 64;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+        ctx.fillRect(0, 8, 256, 48);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "800 32px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(name, 128, 33);
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
+        sprite.scale.set(2.4, 0.6, 1);
+        sprite.position.y = 3.95;
+        return sprite;
       }
 
       function makeBadgeTexture() {
@@ -1922,7 +1526,7 @@
 
       const agileBlocks = [];
       AGILE_PEEK_DATA.forEach((item, idx) => {
-        const tex = makeCardTexture("Path PM", item.title + " — " + item.sub, item.color, null, false);
+        const tex = makeCardTexture("Path PM", item.title + ": " + item.sub, item.color, null, false);
         const frontMat = new THREE.MeshBasicMaterial({ map: tex });
         const sideMat = new THREE.MeshLambertMaterial({ color: 0x111827 });
         const card = new THREE.Mesh(
@@ -1984,8 +1588,72 @@
       benchGroup.add(legL, legR);
       scene.add(benchGroup);
 
+      // --- Town rule sign: the rule lives in the world, not only in the captions ---
+      function makeSignTexture(line1, line2, bg, banned) {
+        const c = document.createElement("canvas");
+        c.width = 768;
+        c.height = 320;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, 768, 320);
+        ctx.strokeStyle = "#111827";
+        ctx.lineWidth = 18;
+        ctx.strokeRect(9, 9, 750, 302);
+        ctx.beginPath();
+        ctx.arc(110, 160, 62, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = bg;
+        ctx.font = "900 96px Segoe UI, sans-serif";
+        ctx.fillText("?", 110, 166);
+        if (banned) {
+          ctx.strokeStyle = "#111827";
+          ctx.lineWidth = 16;
+          ctx.beginPath();
+          ctx.moveTo(62, 112);
+          ctx.lineTo(158, 208);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "800 40px Segoe UI, sans-serif";
+        ctx.fillText(line1, 470, 100);
+        ctx.font = "900 56px Segoe UI, sans-serif";
+        ctx.fillText(line2, 470, 190);
+        return new THREE.CanvasTexture(c);
+      }
+
+      const signTexBan = makeSignTexture("DI KOTA INI", "DILARANG NANYA", "#dc2626", true);
+      const signTexOk = makeSignTexture("DI KOTA INI", "BOLEH NANYA", "#16a34a", false);
+      const signFront = new THREE.MeshBasicMaterial({ map: signTexBan });
+      const signSide = new THREE.MeshLambertMaterial({ color: 0x1f2937 });
+      const signGroup = new THREE.Group();
+      const signBoard = new THREE.Mesh(
+        new THREE.BoxGeometry(6.4, 2.7, 0.3),
+        [signSide, signSide, signSide, signSide, signFront, signSide]
+      );
+      signBoard.position.y = 3.6;
+      signBoard.castShadow = true;
+      const signPostL = makeBox(0.35, 3.8, 0.35, 0x374151);
+      signPostL.position.set(-2.7, 1.9, -0.1);
+      const signPostR = makeBox(0.35, 3.8, 0.35, 0x374151);
+      signPostR.position.set(2.7, 1.9, -0.1);
+      signGroup.add(signBoard, signPostL, signPostR);
+      signGroup.position.set(6.2, 0, -3.2);
+      signGroup.rotation.y = -0.15;
+      scene.add(signGroup);
+
+      const ruleBanner = document.getElementById("rule-banner");
+      function setSign(ok) {
+        signFront.map = ok ? signTexOk : signTexBan;
+        signFront.needsUpdate = true;
+        ruleBanner.textContent = ok ? STORY_META.ruleOk : STORY_META.rule;
+        ruleBanner.classList.toggle("ok", !!ok);
+      }
+
       // --- Characters Factory (Roblox-like blocky toy rigs) ---
-      function createCharacter({ torsoColor, legColor, skinColor = "#f5d0a9", accessory = "none", accessoryColor = 0x1e293b, tired = false, carryColor = null }) {
+      function createCharacter({ torsoColor, legColor, skinColor = "#f5d0a9", accessory = "none", accessoryColor = 0x1e293b, tired = false, carryColor = null, hairColor = null, name = "" }) {
         const group = new THREE.Group();
 
         // Legs (pivot at hip y = 1.0)
@@ -2058,6 +1726,14 @@
           group.add(pack);
         }
 
+        if (hairColor !== null) {
+          const hairTop = makeBox(0.82, 0.2, 0.82, hairColor);
+          hairTop.position.y = 0.82;
+          const hairBack = makeBox(0.82, 0.56, 0.16, hairColor);
+          hairBack.position.set(0, 0.5, -0.34);
+          headPivot.add(hairTop, hairBack);
+        }
+
         // Optional carried building material block
         let carryProp = null;
         if (carryColor !== null) {
@@ -2067,6 +1743,7 @@
           group.add(carryProp);
         }
 
+        if (name) group.add(makeNameTag(name));
         scene.add(group);
 
         return {
@@ -2089,12 +1766,13 @@
       }
 
       const chars = {
-        player:  createCharacter({ torsoColor: 0x2563eb, legColor: 0x1e293b, accessory: "none" }),
-        rio:     createCharacter({ torsoColor: 0xdc2626, legColor: 0x1f2937, accessory: "cap", accessoryColor: 0x991b1b, carryColor: 0xa855f7 }),
-        salsa:   createCharacter({ torsoColor: 0x16a34a, legColor: 0x1e293b, accessory: "glasses", accessoryColor: 0x111827, carryColor: 0xfacc15 }),
-        dimas:   createCharacter({ torsoColor: 0x0284c7, legColor: 0x334155, accessory: "backpack", accessoryColor: 0x0f172a, carryColor: 0x38bdf8 }),
-        nabila:  createCharacter({ torsoColor: 0x9333ea, legColor: 0x1e293b, accessory: "cap", accessoryColor: 0xf472b6, carryColor: 0xfb7185 }),
-        student: createCharacter({ torsoColor: 0x64748b, legColor: 0x334155, accessory: "backpack", accessoryColor: 0x92400e, tired: true })
+        player:  createCharacter({ name: "Azka", torsoColor: 0x2563eb, legColor: 0x1e293b, skinColor: "#f1c27d", hairColor: 0x1f2937 }),
+        wahid:   createCharacter({ name: "Wahid", torsoColor: 0xdc2626, legColor: 0x1f2937, skinColor: "#c68642", accessory: "cap", accessoryColor: 0x991b1b, carryColor: 0xa855f7 }),
+        lia:     createCharacter({ name: "Lia", torsoColor: 0x16a34a, legColor: 0x1e293b, skinColor: "#f1c27d", accessory: "glasses", accessoryColor: 0x111827, hairColor: 0x3b2314, carryColor: 0xfacc15 }),
+        indra:   createCharacter({ name: "Indra", torsoColor: 0x0284c7, legColor: 0x334155, skinColor: "#e0ac69", accessory: "backpack", accessoryColor: 0x0f172a, hairColor: 0x111827, carryColor: 0x38bdf8 }),
+        serlin:  createCharacter({ name: "Serlin", torsoColor: 0x9333ea, legColor: 0x1e293b, skinColor: "#e8b98a", accessory: "cap", accessoryColor: 0xf472b6, hairColor: 0x4a2c1a, carryColor: 0xfb7185 }),
+        niko:    createCharacter({ name: "Niko", torsoColor: 0x64748b, legColor: 0x334155, skinColor: "#d9a066", accessory: "backpack", accessoryColor: 0x92400e, hairColor: 0x111827, tired: true }),
+        bintang: createCharacter({ name: "Bintang", torsoColor: 0xf59e0b, legColor: 0x475569, skinColor: "#c68642", hairColor: 0x9ca3af, tired: true })
       };
 
       // "PM" Badge attached to Player head
@@ -2111,6 +1789,7 @@
       badgeGroup.position.set(0, 1.15, 0);
       badgeGroup.visible = false;
       chars.player.headPivot.add(badgeGroup);
+      let badgeOwner = chars.player;
 
       let badgeAnim = { dropping: false, y: 1.15, vy: 0 };
       let playerSquash = 1.0;
@@ -2198,6 +1877,8 @@
       }
 
       // --- Camera Rig ---
+      // Static presets, plus two tracking shots computed every frame from where the characters really are:
+      // "face:<id>" (close-up in front of that character) and "followTeam" (side shot of the walking team).
       const camState = {
         pos: new THREE.Vector3(0, 4.5, 13),
         look: new THREE.Vector3(0, 1.6, 0),
@@ -2205,53 +1886,89 @@
         targetLook: new THREE.Vector3(0, 1.6, 0),
         orbit: false,
         orbitAngle: 0.3,
-        snapNext: false
+        follow: null
       };
 
       const CAMERA_PRESETS = {
-        standby:          { pos: [0, 5.2, 13.5],   look: [0, 1.6, 0] },
-        plazaMedium:      { pos: [1.5, 3.6, 10.5], look: [0, 1.8, 1.5] },
-        playerPushIn:     { pos: [0.6, 2.5, 6.2],  look: [0, 2.0, 2.0] },
-        playerDeadpan:    { pos: [0.3, 2.6, 5.4],  look: [0, 2.3, 2.0] },
-        townOverview:     { pos: [6, 14, 24],      look: [0, 2.0, -8] },
-        shotTower:        { pos: [-8, 8.5, 4],     look: [-16, 10.5, -14] },
-        shotBridge:       { pos: [11, 6.5, 8],     look: [20, 0.8, -3] },
-        shotTraffic:      { pos: [6.5, 5.2, -3.2], look: [6.5, 4.6, -10.5] },
-        townWidePullback: { pos: [4, 18, 28],      look: [2, 3.0, -10] },
-        plazaWide:        { pos: [0, 5.8, 14.5],   look: [0, 1.6, 0] },
-        pushRio:          { pos: [-8.2, 2.5, 3.8],  look: [-4.6, 2.1, 1.2] },
-        pushSalsa:        { pos: [-3.8, 2.5, -5.2], look: [-1.8, 2.1, -1.6] },
-        pushDimas:        { pos: [5.6, 2.5, -3.8],  look: [1.8, 2.1, -1.6] },
-        pushNabila:       { pos: [7.2, 2.5, 4.8],   look: [4.6, 2.1, 1.2] },
+        standby:          { pos: [0, 5.2, 13.5],    look: [0, 1.6, 0] },
+        plazaMedium:      { pos: [1.5, 3.6, 10.5],  look: [0, 1.8, 1.5] },
+        playerDeadpan:    { pos: [0.3, 2.9, 5.4],   look: [0, 2.7, 2.0] },
+        townOverview:     { pos: [6, 14, 24],       look: [0, 2.0, -8] },
+        shotTower:        { pos: [-8, 8.5, 4],      look: [-16, 10.5, -14] },
+        shotBridge:       { pos: [11, 6.5, 8],      look: [20, 0.8, -3] },
+        shotTraffic:      { pos: [6.5, 5.2, -3.2],  look: [6.5, 4.6, -10.5] },
+        townWidePullback: { pos: [4, 18, 28],       look: [2, 3.0, -10] },
+        plazaWide:        { pos: [0, 5.8, 14.5],    look: [0, 1.6, 0] },
         teamOverhead:     { pos: [0, 13.5, 8.5],    look: [0, 0.8, 0] },
         orbitPM:          { pos: [0, 3.2, 7.2],     look: [0, 1.8, 2.0], orbit: true },
         voteFront:        { pos: [0, 3.6, 14.5],    look: [0, 2.8, 0] },
         voteFrontClose:   { pos: [0, 3.8, 12.8],    look: [0, 3.2, 0] },
         plazaToStudent:   { pos: [-3.8, 4.0, 13.5], look: [-7.2, 1.6, 7.5] },
-        pushStudent:      { pos: [-5.0, 2.3, 11.4], look: [-7.5, 1.8, 8.2] },
         studentWide:      { pos: [-3.2, 4.8, 15.2], look: [-6.5, 1.6, 6.8] },
         towerStairs:      { pos: [-7.5, 5.6, 4.2],  look: [-15.8, 3.6, -9.5] },
         towerStairsAlign: { pos: [-6.0, 6.4, 7.2],  look: [-14.0, 2.8, -6.5] },
         towerStairsWide:  { pos: [-4.0, 7.6, 10.5], look: [-14.0, 3.5, -8.5] },
-        talkRio:          { pos: [0.8, 2.5, 4.8],   look: [-1.5, 2.1, 1.5] },
-        talkPlayer:       { pos: [-0.8, 2.5, 4.8],  look: [1.5, 2.1, 1.5] },
-        talkPlayerTight:  { pos: [-0.4, 2.45, 4.0], look: [1.5, 2.25, 1.5] },
-        talkTwoShot:      { pos: [0, 2.6, 7.4],    look: [0, 1.9, 1.5] },
-        bridgeWalkStart:  { pos: [12, 4.8, 7.2],   look: [18, 1.5, -3] },
-        bridgeWalkMid:    { pos: [21, 5.0, 7.8],   look: [24, 1.5, -3] },
-        bridgeWalkEnd:    { pos: [28, 5.4, 7.8],   look: [29, 1.5, -3] },
-        bridgeWideFinish: { pos: [24, 9.0, 13.5],  look: [25, 1.2, -3] },
-        gdgocWelcomeView: { pos: [25.5, 4.8, 7.2], look: [35.5, 2.2, -4.5] },
-        gdgocAgileView:   { pos: [29.0, 5.4, 7.5], look: [37.5, 3.4, -7.0] },
-        bridgeToolsView:  { pos: [27.5, 5.8, 9.5], look: [37.2, 2.0, -2.5] }
+        talkTwoShot:      { pos: [0, 2.6, 7.4],     look: [0, 1.9, 1.5] },
+        signShot:         { pos: [5.0, 3.4, 6.8],   look: [6.2, 3.4, -3.2] },
+        endShot:          { pos: [31, 4.4, 7.2],    look: [31, 2.0, -3.0] },
+        gdgocWelcomeView: { pos: [25.5, 4.8, 7.2],  look: [35.5, 2.2, -4.5] },
+        gdgocAgileView:   { pos: [29.0, 5.4, 7.5],  look: [37.5, 3.4, -7.0] },
+        bridgeToolsView:  { pos: [27.5, 5.8, 9.5],  look: [37.2, 2.0, -2.5] }
       };
 
+      const TEAM_IDS = ["player", "wahid", "lia", "indra", "serlin"];
+
+      function computeFollow() {
+        const f = camState.follow;
+        if (!f) return;
+        if (f.type === "face") {
+          const c = chars[f.id];
+          const p = c.group.position;
+          const yaw = c.group.rotation.y;
+          // Camera sits in front of the face but always on the audience side (+z), so it never ends up behind a head
+          let dx = Math.sin(yaw) * 0.55;
+          let dz = Math.cos(yaw) * 0.55 + 0.85;
+          const len = Math.hypot(dx, dz) || 1;
+          dx /= len;
+          dz /= len;
+          const d = f.tight ? 2.9 : 3.8;
+          camState.targetPos.set(p.x + dx * d + dz * 0.7, 2.7, p.z + dz * d - dx * 0.7);
+          camState.targetLook.set(p.x, 2.4, p.z);
+        } else if (f.type === "team") {
+          let x = 0;
+          let z = 0;
+          TEAM_IDS.forEach(id => {
+            x += chars[id].group.position.x;
+            z += chars[id].group.position.z;
+          });
+          x /= TEAM_IDS.length;
+          z /= TEAM_IDS.length;
+          camState.targetPos.set(x - 1.0, 4.4, z + 8.6);
+          camState.targetLook.set(x + 2.2, 1.8, z);
+        }
+      }
+
       function setCamera(name, snap = false) {
-        const preset = CAMERA_PRESETS[name];
-        if (!preset) return;
-        camState.orbit = !!preset.orbit;
-        camState.targetPos.set(preset.pos[0], preset.pos[1], preset.pos[2]);
-        camState.targetLook.set(preset.look[0], preset.look[1], preset.look[2]);
+        camState.follow = null;
+        if (name.indexOf("face:") === 0) {
+          const parts = name.split(":");
+          camState.follow = { type: "face", id: parts[1], tight: parts[2] === "tight" };
+          camState.orbit = false;
+          computeFollow();
+          snap = true; // close-ups are hard cuts, like a real edit
+        } else if (name === "followTeam") {
+          camState.follow = { type: "team" };
+          camState.orbit = false;
+          computeFollow();
+        } else {
+          const preset = CAMERA_PRESETS[name];
+          if (!preset) return;
+          camState.orbit = !!preset.orbit;
+          camState.targetPos.set(preset.pos[0], preset.pos[1], preset.pos[2]);
+          camState.targetLook.set(preset.look[0], preset.look[1], preset.look[2]);
+        }
+        // Long moves cut instead of sweeping through buildings
+        if (camState.targetPos.distanceTo(camState.pos) > 9) snap = true;
         if (snap) {
           camState.pos.copy(camState.targetPos);
           camState.look.copy(camState.targetLook);
@@ -2286,16 +2003,28 @@
         c.moving = true;
       }
 
+      const faceAt = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
+      function put(c, x, z, tx, tz, carrying) {
+        placeChar(c, x, z, tx === undefined ? 0 : faceAt(x, z, tx, tz), !!carrying);
+      }
+      function giveBadge(owner, visible) {
+        owner.headPivot.add(badgeGroup);
+        badgeOwner = owner;
+        Object.values(chars).forEach(c => { c.group.scale.y = 1; });
+        playerSquash = 1.0;
+        badgeAnim = { dropping: false, y: 1.15, vy: 0 };
+        badgeGroup.position.y = 1.15;
+        badgeGroup.visible = visible;
+      }
+
       function setupBeatState(preset) {
         worldFrozen = false;
         activeSpeakerId = null;
 
-        // Default student at bench
-        placeChar(chars.student, -7.5, 8.2, 0.45, false);
-        playerSquash = 1.0;
-        chars.player.group.scale.y = 1.0;
+        // The two residents are always on the bench side of the plaza
+        placeChar(chars.niko, -7.8, 8.4, 0.5, false);
+        placeChar(chars.bintang, -5.8, 8.9, -0.35, false);
 
-        // Hide vote cards & stairs & second bridge by default
         voteCards.forEach(vc => {
           vc.group.visible = false;
           vc.currentFlipY = 0;
@@ -2303,7 +2032,7 @@
           vc.cardPivot.rotation.y = 0;
         });
         teamPiles.forEach(p => p.visible = false);
-        stairBlocks.forEach((sb, idx) => {
+        stairBlocks.forEach(sb => {
           sb.group.visible = false;
           sb.active = false;
           sb.landed = false;
@@ -2332,157 +2061,132 @@
           ab.group.position.y = -3.5;
         });
 
+        const farCorners = () => {
+          put(chars.wahid, -18, 2, 0, 2);
+          put(chars.lia, -20, -4, 0, 2);
+          put(chars.indra, 18, -4, 0, 2);
+          put(chars.serlin, 20, 2, 0, 2);
+        };
+        const lineUp = () => {
+          put(chars.wahid, -5.3, 0);
+          put(chars.lia, -1.78, 0);
+          put(chars.indra, 1.78, 0);
+          put(chars.serlin, 5.3, 0);
+          put(chars.player, -3.4, -2.5);
+        };
+        const showCards = () => {
+          refreshVoteCardTextures();
+          voteCards.forEach(vc => {
+            vc.group.visible = true;
+            vc.group.position.set(vc.baseX, 4.6, 0);
+            vc.barBg.visible = true;
+            vc.barFill.visible = true;
+          });
+        };
+        const stairsDone = () => stairBlocks.forEach(sb => {
+          sb.group.visible = true;
+          sb.landed = true;
+          sb.currentY = sb.targetY;
+          sb.group.position.y = sb.targetY;
+        });
+        const bridgeDone = () => {
+          bridgeHalf2.visible = true;
+          deadEndBar.visible = false;
+          stairsDone();
+          setSign(true);
+        };
+
+        setSign(false);
+        signGroup.visible = true;
+        giveBadge(chars.player, false);
+
         switch (preset) {
           case "standby":
           case "coldOpen":
-            badgeGroup.visible = false;
-            badgeAnim = { dropping: false, y: 1.15, vy: 0 };
-            placeChar(chars.player, 0, 2.0, 0, false);
-            placeChar(chars.rio, -18, 2, 0, false);
-            placeChar(chars.salsa, -20, -4, 0, false);
-            placeChar(chars.dimas, 18, -4, 0, false);
-            placeChar(chars.nabila, 20, 2, 0, false);
+            put(chars.player, 0, 2);
+            farCorners();
             setCamera(preset === "standby" ? "standby" : "plazaMedium", preset === "standby");
             break;
 
           case "townExamples":
-            badgeGroup.visible = true;
-            badgeGroup.position.y = 1.15;
-            placeChar(chars.player, 0, 2.0, 0, false);
-            placeChar(chars.rio, -18, 2, 0, false);
-            placeChar(chars.salsa, -20, -4, 0, false);
-            placeChar(chars.dimas, 18, -4, 0, false);
-            placeChar(chars.nabila, 20, 2, 0, false);
+            giveBadge(chars.player, true);
+            put(chars.player, 0, 2);
+            farCorners();
             break;
 
           case "teamWalkIn":
-            badgeGroup.visible = true;
-            badgeGroup.position.y = 1.15;
-            placeChar(chars.player, 0, 2.0, 0, false);
-            placeChar(chars.rio, -11.5, 1.5, Math.PI * 0.5, true);
-            placeChar(chars.salsa, -2.0, -9.5, 0, true);
-            placeChar(chars.dimas, 2.0, -9.5, 0, true);
-            placeChar(chars.nabila, 11.5, 1.5, -Math.PI * 0.5, true);
+            giveBadge(chars.player, true);
+            put(chars.player, 0, 2);
+            put(chars.wahid, -12, 1.5, 0, 2, true);
+            put(chars.lia, -2, -9.5, 0, 2, true);
+            put(chars.indra, 2, -9.5, 0, 2, true);
+            put(chars.serlin, 12, 1.5, 0, 2, true);
             break;
 
           case "freezeOrbit":
             worldFrozen = true;
-            badgeGroup.visible = true;
-            badgeGroup.position.y = 1.15;
-            placeChar(chars.player, 0, 2.0, 0, false);
-            placeChar(chars.rio, -4.6, 1.2, -Math.PI * 0.5, true);
-            placeChar(chars.salsa, -1.8, -1.6, Math.PI, true);
-            placeChar(chars.dimas, 1.8, -1.6, Math.PI * 0.5, true);
-            placeChar(chars.nabila, 4.6, 1.2, 0.6, true);
+            giveBadge(chars.player, true);
+            put(chars.player, 0, 2);
+            put(chars.wahid, -4.6, 1.2, 0, 2, true);
+            put(chars.lia, -1.8, -1.6, 0, 2, true);
+            put(chars.indra, 1.8, -1.6, 0, 2, true);
+            put(chars.serlin, 4.6, 1.2, 0, 2, true);
             teamPiles.forEach(p => p.visible = true);
             camState.orbitAngle = 0.2;
             break;
 
           case "voteStage":
-            badgeGroup.visible = true;
-            badgeGroup.position.y = 1.15;
-            placeChar(chars.player, 0, -2.5, 0, false);
-            placeChar(chars.rio, -5.3, 0, 0, false);
-            placeChar(chars.salsa, -1.78, 0, 0, false);
-            placeChar(chars.dimas, 1.78, 0, 0, false);
-            placeChar(chars.nabila, 5.3, 0, 0, false);
-            refreshVoteCardTextures();
-            voteCards.forEach(vc => {
-              vc.group.visible = true;
-              vc.group.position.set(vc.baseX, 4.6, 0);
-              vc.barBg.visible = true;
-              vc.barFill.visible = true;
-            });
+          case "flipVerdicts":
+            giveBadge(chars.player, true);
+            lineUp();
+            showCards();
+            signGroup.visible = false;
             break;
 
           case "ignoredStudent":
-            badgeGroup.visible = true;
-            badgeGroup.position.y = 1.15;
-            placeChar(chars.player, 0, -2.5, 0, false);
-            placeChar(chars.rio, -5.3, 0, 0, false);
-            placeChar(chars.salsa, -1.78, 0, 0, false);
-            placeChar(chars.dimas, 1.78, 0, 0, false);
-            placeChar(chars.nabila, 5.3, 0, 0, false);
-            break;
-
-          case "flipVerdicts":
-            badgeGroup.visible = true;
-            badgeGroup.position.y = 1.15;
-            placeChar(chars.player, 0, -2.5, 0, false);
-            placeChar(chars.rio, -5.3, 0, 0, false);
-            placeChar(chars.salsa, -1.78, 0, 0, false);
-            placeChar(chars.dimas, 1.78, 0, 0, false);
-            placeChar(chars.nabila, 5.3, 0, 0, false);
-            refreshVoteCardTextures();
-            voteCards.forEach(vc => {
-              vc.group.visible = true;
-              vc.group.position.set(vc.baseX, 4.6, 0);
-              vc.barBg.visible = true;
-              vc.barFill.visible = true;
-            });
+            giveBadge(chars.player, true);
+            lineUp();
             break;
 
           case "buildStairs":
-            badgeGroup.visible = true;
-            badgeGroup.position.y = 1.15;
-            placeChar(chars.player, -10.5, -1.5, Math.PI * 0.85, false);
-            // Teammates start facing random directions, then align on block 3!
-            placeChar(chars.rio, -12.5, -0.5, -Math.PI * 0.5, false);
-            placeChar(chars.salsa, -9.0, -0.2, 0.4, false);
-            placeChar(chars.dimas, -7.2, -1.8, Math.PI * 0.35, false);
-            placeChar(chars.nabila, -14.2, -1.6, 0.2, false);
+            giveBadge(chars.player, true);
+            put(chars.player, -10.5, -1.5, -16, -11);
+            // Teammates start facing random directions, then line up when block 3 lands
+            placeChar(chars.wahid, -12.5, -0.5, -Math.PI * 0.5, false);
+            placeChar(chars.lia, -9.0, -0.2, 0.4, false);
+            placeChar(chars.indra, -7.2, -1.8, Math.PI * 0.35, false);
+            placeChar(chars.serlin, -14.2, -1.6, 0.2, false);
             break;
 
           case "punchlineTalk":
-            badgeGroup.visible = true;
-            badgeGroup.position.y = 1.15;
-            placeChar(chars.rio, -1.5, 1.5, Math.PI * 0.45, false);
-            placeChar(chars.player, 1.5, 1.5, -Math.PI * 0.45, false);
-            placeChar(chars.salsa, -8.0, -4.0, 0, false);
-            placeChar(chars.dimas, 8.0, -4.0, 0, false);
-            placeChar(chars.nabila, 10.0, -2.0, 0, false);
-            stairBlocks.forEach(sb => {
-              sb.group.visible = true;
-              sb.landed = true;
-              sb.currentY = sb.targetY;
-              sb.group.position.y = sb.targetY;
-            });
+            giveBadge(chars.player, true);
+            put(chars.wahid, -1.5, 1.5, 1.5, 1.5);
+            put(chars.player, 1.5, 1.5, -1.5, 1.5);
+            put(chars.lia, -8, -4, 0, 2);
+            put(chars.indra, 8, -4, 0, 2);
+            put(chars.serlin, 10, -2, 0, 2);
+            stairsDone();
             break;
 
           case "closingBridge":
-            badgeGroup.visible = true;
-            badgeGroup.position.y = 1.15;
-            bridgeHalf2.visible = true;
-            deadEndBar.visible = false;
-            stairBlocks.forEach(sb => {
-              sb.group.visible = true;
-              sb.landed = true;
-              sb.currentY = sb.targetY;
-              sb.group.position.y = sb.targetY;
-            });
+            giveBadge(chars.player, true);
+            bridgeDone();
             placeChar(chars.player, 13.5, -3.0, Math.PI * 0.5, false);
-            placeChar(chars.rio, 11.8, -3.9, Math.PI * 0.5, false);
-            placeChar(chars.salsa, 11.8, -2.1, Math.PI * 0.5, false);
-            placeChar(chars.dimas, 10.2, -3.9, Math.PI * 0.5, false);
-            placeChar(chars.nabila, 10.2, -2.1, Math.PI * 0.5, false);
+            placeChar(chars.wahid, 11.8, -3.9, Math.PI * 0.5, false);
+            placeChar(chars.lia, 11.8, -2.1, Math.PI * 0.5, false);
+            placeChar(chars.indra, 10.2, -3.9, Math.PI * 0.5, false);
+            placeChar(chars.serlin, 10.2, -2.1, Math.PI * 0.5, false);
             break;
 
+          case "badgePass":
           case "gdgocOnboarding":
-            badgeGroup.visible = true;
-            badgeGroup.position.y = 1.15;
-            bridgeHalf2.visible = true;
-            deadEndBar.visible = false;
-            stairBlocks.forEach(sb => {
-              sb.group.visible = true;
-              sb.landed = true;
-              sb.currentY = sb.targetY;
-              sb.group.position.y = sb.targetY;
-            });
+            bridgeDone();
+            giveBadge(chars.wahid, preset === "gdgocOnboarding");
             placeChar(chars.player, 32.8, -3.0, -0.3, false);
-            placeChar(chars.rio, 31.0, -3.9, -0.3, false);
-            placeChar(chars.salsa, 31.0, -2.1, -0.3, false);
-            placeChar(chars.dimas, 29.4, -3.9, -0.3, false);
-            placeChar(chars.nabila, 29.4, -2.1, -0.3, false);
+            placeChar(chars.wahid, 31.0, -3.9, -0.3, false);
+            placeChar(chars.lia, 31.0, -2.1, -0.3, false);
+            placeChar(chars.indra, 29.4, -3.9, -0.3, false);
+            placeChar(chars.serlin, 29.4, -2.1, -0.3, false);
             break;
         }
       }
@@ -2496,11 +2200,25 @@
             break;
 
           case "teamWalkIn":
-            moveChar(chars.rio, -4.6, 1.2, -Math.PI * 0.5, 2.9);
-            moveChar(chars.salsa, -1.8, -1.6, Math.PI, 2.9);
-            moveChar(chars.dimas, 1.8, -1.6, Math.PI * 0.5, 2.9);
-            moveChar(chars.nabila, 4.6, 1.2, 0.6, 2.9);
+            [["wahid", -4.6, 1.2], ["lia", -1.8, -1.6], ["indra", 1.8, -1.6], ["serlin", 4.6, 1.2]].forEach(([id, x, z]) => {
+              moveChar(chars[id], x, z, faceAt(x, z, 0, 2), 2.9);
+            });
             teamPiles.forEach(p => p.visible = true);
+            break;
+
+          case "azkaToBench":
+            moveChar(chars.player, -5.2, 6.6, faceAt(-5.2, 6.6, -7.8, 8.4), 3.4);
+            break;
+
+          case "flipSign":
+            setSign(true);
+            SoundFX.playFlip();
+            break;
+
+          case "dropBadgeWahid":
+            giveBadge(chars.wahid, true);
+            badgeAnim = { dropping: true, y: 9.5, vy: 0 };
+            badgeGroup.position.y = 9.5;
             break;
 
           case "showVoteCards":
@@ -2545,19 +2263,19 @@
             // All four teammates turn and face the exact same direction toward the tower
             const alignedYaw = Math.atan2(-16 - (-10.5), -11 - (-1.5));
             chars.player.targetRotY = alignedYaw;
-            chars.rio.targetRotY = alignedYaw;
-            chars.salsa.targetRotY = alignedYaw;
-            chars.dimas.targetRotY = alignedYaw;
-            chars.nabila.targetRotY = alignedYaw;
+            chars.wahid.targetRotY = alignedYaw;
+            chars.lia.targetRotY = alignedYaw;
+            chars.indra.targetRotY = alignedYaw;
+            chars.serlin.targetRotY = alignedYaw;
             break;
           }
 
           case "startBridgeWalk":
             moveChar(chars.player, 32.8, -3.0, Math.PI * 0.5, 1.22);
-            moveChar(chars.rio,    31.0, -3.9, Math.PI * 0.5, 1.22);
-            moveChar(chars.salsa,  31.0, -2.1, Math.PI * 0.5, 1.22);
-            moveChar(chars.dimas,  29.4, -3.9, Math.PI * 0.5, 1.22);
-            moveChar(chars.nabila, 29.4, -2.1, Math.PI * 0.5, 1.22);
+            moveChar(chars.wahid,    31.0, -3.9, Math.PI * 0.5, 1.22);
+            moveChar(chars.lia,  31.0, -2.1, Math.PI * 0.5, 1.22);
+            moveChar(chars.indra,  29.4, -3.9, Math.PI * 0.5, 1.22);
+            moveChar(chars.serlin, 29.4, -2.1, Math.PI * 0.5, 1.22);
             break;
 
           case "showGDGOC":
@@ -2657,7 +2375,7 @@
           badgeGroup.position.y = badgeAnim.y;
         }
         playerSquash += (1.0 - playerSquash) * Math.min(1, dt * 12);
-        chars.player.group.scale.y = playerSquash;
+        badgeOwner.group.scale.y = playerSquash;
 
         // Stair block drops
         stairBlocks.forEach(sb => {
@@ -2780,7 +2498,8 @@
           c.headPivot.rotation.x += (targetHeadX - c.headPivot.rotation.x) * Math.min(1, dt * 14);
         });
 
-        // Smooth cinematic camera updates + gentle idle drift
+        // Tracking shots follow their subjects, orbit shots circle the PM, everything else eases toward its preset
+        if (camState.follow) computeFollow();
         if (camState.orbit) {
           camState.orbitAngle += dt * 0.36;
           const radius = 6.2;
@@ -2791,23 +2510,30 @@
           camera.position.copy(camState.pos);
           camera.lookAt(camState.look);
         } else {
-          const driftX = Math.sin(elapsed * 0.45) * 0.14;
-          const driftY = Math.cos(elapsed * 0.38) * 0.07;
-          camState.pos.lerp(camState.targetPos, Math.min(1, dt * 2.4));
-          camState.look.lerp(camState.targetLook, Math.min(1, dt * 2.8));
-          camera.position.set(camState.pos.x + driftX, camState.pos.y + driftY, camState.pos.z);
+          const driftX = Math.sin(elapsed * 0.45) * 0.06;
+          const driftY = Math.cos(elapsed * 0.38) * 0.03;
+          camState.pos.lerp(camState.targetPos, Math.min(1, dt * 3.0));
+          camState.look.lerp(camState.targetLook, Math.min(1, dt * 3.4));
+          camera.position.set(camState.pos.x + driftX, Math.max(1.2, camState.pos.y + driftY), camState.pos.z);
           camera.lookAt(camState.look);
         }
 
         renderer.render(scene, camera);
       }
 
+      // Safe frame: push the picture up 7% so faces and feet are not hidden behind the caption box
+      function applyFrame() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        camera.aspect = w / h;
+        camera.setViewOffset(w, h, 0, Math.round(h * 0.07), w, h);
+      }
       window.addEventListener("resize", () => {
-        camera.aspect = window.innerWidth / window.innerHeight;
-        camera.updateProjectionMatrix();
         renderer.setSize(window.innerWidth, window.innerHeight);
+        applyFrame();
       });
 
+      applyFrame();
       setupBeatState("standby");
 
       return {
