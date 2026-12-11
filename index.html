@@ -375,28 +375,10 @@
       color: #374151;
     }
 
-    #rule-banner {
-      position: fixed;
-      top: 14px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #dc2626;
-      color: #ffffff;
-      border: 3px solid #111827;
-      box-shadow: 4px 4px 0 #111827;
-      padding: 5px 16px;
-      font-size: 15px;
-      font-weight: 800;
-      letter-spacing: 0.02em;
-      z-index: 20;
-      pointer-events: none;
-    }
-    #rule-banner.ok { background: #16a34a; }
   </style>
 </head>
 <body>
   <canvas id="stage"></canvas>
-  <div id="rule-banner">Aturan kota: dilarang nanya</div>
 
   <div id="top-hud">
     <div class="hud-group">
@@ -439,7 +421,7 @@
       <div id="end-card-badge">GDGOC &middot; Path PM</div>
       <h1 id="end-card-title">Plot Twist: You're the PM!</h1>
       <p id="end-card-tagline">Belum pernah jadi PM? Pas, kita mulai dari nol.</p>
-      <div id="end-card-welcome">Kamu enggak mulai sendirian. Ada GDGOC yang nemenin langkah pertamamu jadi PM.</div>
+      <div id="end-card-welcome">Kamu tidak mulai sendirian. Ada GDGOC yang nemenin langkah pertamamu jadi PM.</div>
 
       <div id="tools-section-label">Yang bakal kita pelajari</div>
       <div id="agile-strip">
@@ -540,16 +522,14 @@
     const STORY_META = {
       title: "Plot Twist: You're the PM!",
       tagline: "Belum pernah jadi PM? Pas, kita mulai dari nol.",
-      rule: "Aturan kota: dilarang nanya",
-      ruleOk: "Aturan baru: boleh nanya",
       totalMinutes: 6
     };
 
     const SPEAKER_STYLES = {
       "Narator": { bg: "#334155", fg: "#ffffff", pitch: 380 },
       "Azka":    { bg: "#2563eb", fg: "#ffffff", pitch: 440 },
-      "Wahid":   { bg: "#dc2626", fg: "#ffffff", pitch: 540 },
-      "Lia":     { bg: "#16a34a", fg: "#ffffff", pitch: 580 },
+      "Lia":   { bg: "#dc2626", fg: "#ffffff", pitch: 540 },
+      "Wahid":     { bg: "#16a34a", fg: "#ffffff", pitch: 580 },
       "Indra":   { bg: "#0284c7", fg: "#ffffff", pitch: 460 },
       "Serlin":  { bg: "#9333ea", fg: "#ffffff", pitch: 610 },
       "Niko":    { bg: "#64748b", fg: "#ffffff", pitch: 340 },
@@ -557,8 +537,8 @@
     };
 
     const VOTE_CARDS_DATA = [
-      { title: "Asisten AI", owner: "Wahid", color: "#dc2626", verdict: "Keren. Belum ada yang minta.", verdictColor: "#ea580c" },
-      { title: "Pengingat deadline", owner: "Lia", color: "#16a34a", verdict: "Ini yang warga butuh.", verdictColor: "#16a34a" },
+      { title: "Asisten AI", owner: "Lia", color: "#dc2626", verdict: "Keren. Belum ada yang minta.", verdictColor: "#ea580c" },
+      { title: "Pengingat deadline", owner: "Wahid", color: "#16a34a", verdict: "Ini yang warga butuh.", verdictColor: "#16a34a" },
       { title: "Kalender", owner: "Indra", color: "#0284c7", verdict: "Berguna. Tapi nanti.", verdictColor: "#0284c7" },
       { title: "Tema warna", owner: "Serlin", color: "#9333ea", verdict: "Kalau waktunya sisa.", verdictColor: "#64748b" }
     ];
@@ -592,7 +572,7 @@
      * or "followTeam" (tracks the team while they walk).
      */
     const WHO = {
-      Narator: ["Narator", null], Azka: ["Azka", "player"], Wahid: ["Wahid", "wahid"], Lia: ["Lia", "lia"],
+      Narator: ["Narator", null], Azka: ["Azka", "player"], Lia: ["Lia", "lia"], Wahid: ["Wahid", "wahid"],
       Indra: ["Indra", "indra"], Serlin: ["Serlin", "serlin"], Niko: ["Niko", "niko"], Bintang: ["Bintang", "bintang"]
     };
     const say = (who, text, camera, extra) =>
@@ -628,10 +608,10 @@
         scenePreset: "townExamples",
         cues: timeline([
           say("Narator", "Hasilnya bisa kamu lihat sendiri.", "townOverview"),
-          say("Narator", "Gedung 20 lantai. Tangganya enggak ada.", "shotTower"),
-          say("Narator", "Jembatan di tengah danau. Ujungnya ke mana, enggak ada yang tahu.", "shotBridge"),
+          say("Narator", "Gedung 20 lantai. Tangganya tidak ada.", "shotTower"),
+          say("Narator", "Jembatan di tengah danau. Ujungnya ke mana, tidak ada yang tahu.", "shotBridge"),
           say("Narator", "Lampu lalu lintas 9 warna. Warga udah nyerah, mereka lewat aja.", "shotTraffic"),
-          say("Narator", "Semua proyek kelar tepat waktu. Cuma enggak ada yang bisa dipakai.", "townWidePullback")
+          say("Narator", "Semua proyek kelar tepat waktu. Cuma tidak ada yang bisa dipakai.", "townWidePullback")
         ])
       },
       {
@@ -642,7 +622,7 @@
           say("Narator", "Sampai suatu pagi, Azka keceplosan.", "plazaMedium"),
           say("Azka", "Biar aku yang urus.", "face:player", { hold: 0.9 }),
           act("dropBadge", null, { hold: 2.0 }),
-          say("Narator", "Badge PM jatuh tepat di kepalanya. Enggak ada briefing. Enggak ada training.", "playerDeadpan"),
+          say("Narator", "Badge PM jatuh tepat di kepalanya. Tidak ada briefing. Tidak ada training.", "playerDeadpan"),
           say("Azka", "Oke. Terus aku ngapain?", "face:player:tight")
         ])
       },
@@ -662,11 +642,11 @@
         scenePreset: "teamWalkIn",
         cues: timeline([
           say("Narator", "Tim Azka datang. Masing-masing bawa ide yang menurut mereka paling penting.", "plazaWide", { action: "teamWalkIn" }),
-          say("Wahid", "Wahid. Bikin asisten AI aja. Keren, kan?", "face:wahid"),
-          say("Lia", "Lia. Pengingat deadline. Simpel, langsung kepake.", "face:lia"),
+          say("Lia", "Lia. Bikin asisten AI aja. Keren, kan?", "face:lia"),
+          say("Wahid", "Wahid. Pengingat deadline. Simpel, langsung kepake.", "face:wahid"),
           say("Indra", "Indra. Harus nyambung ke kalender.", "face:indra"),
           say("Serlin", "Serlin. Tampilannya yang cantik dulu. Orang suka yang enak dilihat.", "face:serlin"),
-          say("Narator", "Semua ide masuk akal. Cuma waktunya 7 hari, jadi enggak mungkin semuanya jadi.", "teamOverhead")
+          say("Narator", "Semua ide masuk akal. Cuma waktunya 7 hari, jadi tidak mungkin semuanya jadi.", "teamOverhead")
         ])
       },
       {
@@ -674,11 +654,11 @@
         presenterNote: "Biarkan ributnya terasa. Kalimat Azka di akhir jadi pintu ke voting.",
         scenePreset: "freezeOrbit",
         cues: timeline([
-          say("Wahid", "Kalau AI-nya jadi, fitur lain tinggal nempel.", "face:wahid"),
-          say("Lia", "Kalau orang lupa deadline, AI-mu mau jawab apa?", "face:lia"),
+          say("Lia", "Kalau AI-nya jadi, fitur lain tinggal nempel.", "face:lia"),
+          say("Wahid", "Kalau orang lupa deadline, AI-mu mau jawab apa?", "face:wahid"),
           say("Indra", "Makanya kalender dulu. Semua jadwal jadi satu tempat.", "face:indra"),
-          say("Serlin", "Kalau tampilannya jelek, enggak ada yang mau buka.", "face:serlin"),
-          say("Azka", "Oke. Kalau semuanya penting, berarti enggak ada yang penting.", "orbitPM")
+          say("Serlin", "Kalau tampilannya jelek, tidak ada yang mau buka.", "face:serlin"),
+          say("Azka", "Oke. Kalau semuanya penting, berarti tidak ada yang penting.", "orbitPM")
         ])
       },
       {
@@ -723,15 +703,15 @@
       },
       {
         id: 11, title: "Ide dilihat ulang",
-        presenterNote: "Suara audiens bisa jadi bahan bercanda. Idenya enggak salah, urutannya yang meleset.",
+        presenterNote: "Suara audiens bisa jadi bahan bercanda. Idenya tidak salah, urutannya yang meleset.",
         scenePreset: "flipVerdicts",
         cues: timeline([
-          say("Wahid", "Berarti AI-ku jawab pertanyaan yang belum ada yang tanya.", "face:wahid", { action: "prepareFlipCards" }),
+          say("Lia", "Berarti AI-ku jawab pertanyaan yang belum ada yang tanya.", "face:lia", { action: "prepareFlipCards" }),
           flip(1, "Pengingat deadline pas banget buat Niko. Ini yang dikerjain duluan."),
           flip(2, "Kalender berguna buat Bintang, setelah pengingatnya jalan."),
           flip(0, "Asisten AI keren, tapi belum ada warga yang minta."),
           flip(3, "Tema warna boleh, kalau waktunya sisa."),
-          say("Narator", "Enggak ada ide yang dibuang. Cuma diurutin dari yang paling dibutuhin.", "voteFrontClose")
+          say("Narator", "Tidak ada ide yang dibuang. Cuma diurutin dari yang paling dibutuhin.", "voteFrontClose")
         ])
       },
       {
@@ -739,7 +719,7 @@
         presenterNote: "Tiap anak tangga jatuh barengan sama kalimatnya.",
         scenePreset: "buildStairs",
         cues: timeline([
-          say("Narator", "Azka mulai dari bagian yang paling enggak keren: nanya.", "towerStairs", { action: "dropStair0" }),
+          say("Narator", "Azka mulai dari bagian yang paling tidak keren: nanya.", "towerStairs", { action: "dropStair0" }),
           say("Narator", "Habis itu milih satu ide. Cuma satu.", "towerStairs", { action: "dropStair1" }),
           act("dropStair2", "towerStairsAlign", { hold: 1.0 }),
           act("alignTeam", null, { hold: 0.6 }),
@@ -752,11 +732,11 @@
         presenterNote: "Tahan jeda 2 detik sebelum 'Nanya.' Itu punchline-nya.",
         scenePreset: "punchlineTalk",
         cues: timeline([
-          say("Wahid", "Eh Azka, kamu bisa ngoding?", "face:wahid"),
-          say("Azka", "Enggak.", "face:player"),
-          say("Wahid", "Bisa desain?", "face:wahid"),
-          say("Azka", "Enggak.", "face:player"),
-          say("Wahid", "Lah, terus kerjaanmu apa?", "face:wahid", { hold: 2.6 }),
+          say("Lia", "Eh Azka, kamu bisa ngoding?", "face:lia"),
+          say("Azka", "Tidak.", "face:player"),
+          say("Lia", "Bisa desain?", "face:lia"),
+          say("Azka", "Tidak.", "face:player"),
+          say("Lia", "Lah, terus kerjaanmu apa?", "face:lia", { hold: 2.6 }),
           say("Azka", "Nanya.", "face:player:tight", { hold: 2.2 }),
           say("Narator", "Kedengarannya sepele. Padahal di kota ini, itu kerjaan paling nekat.", "talkTwoShot"),
           act("flipSign", "signShot", { hold: 1.4 }),
@@ -769,10 +749,10 @@
         scenePreset: "closingBridge",
         cues: timeline([
           say("Narator", "Proyek berikutnya jalan beda. Semua mulai dari masalah yang sama.", "followTeam", { action: "startBridgeWalk" }),
-          say("Lia", "Aku bikin pengingatnya. Satu tombol, selesai.", "followTeam"),
+          say("Wahid", "Aku bikin pengingatnya. Satu tombol, selesai.", "followTeam"),
           say("Indra", "Kalendernya aku sambungin habis ini. Urutannya udah jelas.", "followTeam"),
-          say("Serlin", "Aku rapiin tampilannya biar Bintang enggak bingung lagi.", "followTeam"),
-          say("Wahid", "AI-nya aku simpen dulu. Sekarang aku tahu kapan dipakainya.", "followTeam")
+          say("Serlin", "Aku rapiin tampilannya biar Bintang tidak bingung lagi.", "followTeam"),
+          say("Lia", "AI-nya aku simpen dulu. Sekarang aku tahu kapan dipakainya.", "followTeam")
         ])
       },
       {
@@ -781,8 +761,8 @@
         scenePreset: "badgePass",
         cues: timeline([
           say("Narator", "Seminggu kemudian, badge PM jatuh lagi.", "endShot", { hold: 1.0 }),
-          act("dropBadgeWahid", null, { hold: 1.8 }),
-          say("Wahid", "Hah? Aku?", "face:wahid"),
+          act("dropBadgeLia", null, { hold: 1.8 }),
+          say("Lia", "Hah? Aku?", "face:lia"),
           say("Azka", "Iya. Mulai dari nanya aja.", "face:player"),
           say("Narator", "Minggu depan bisa jatuh ke kamu. Mending udah tahu mulai dari mana.", "endShot")
         ])
@@ -796,7 +776,7 @@
           say("Narator", "Kita mulai dari dasar PM, cara kerja Agile, dan riset buat tahu masalah pengguna.", "gdgocWelcomeView", { action: "showGDGOC" }),
           say("Narator", "Lanjut belajar milih mana yang dikerjain dulu, nyusun sprint, dan evaluasi bareng tim.", "gdgocAgileView", { action: "showAgilePeek" }),
           say("Narator", "Alatnya juga kita pakai langsung: Miro, Trello, Figma, Discord, Google Analytics, dan Google Form.", "bridgeToolsView", { action: "showTools" }),
-          say("Narator", "Belum pernah jadi PM juga enggak masalah. Azka aja mulainya dari kejatuhan badge.", "gdgocWelcomeView")
+          say("Narator", "Belum pernah jadi PM juga tidak masalah. Azka aja mulainya dari kejatuhan badge.", "gdgocWelcomeView")
         ])
       }
     ];
@@ -1644,12 +1624,9 @@
       signGroup.rotation.y = -0.15;
       scene.add(signGroup);
 
-      const ruleBanner = document.getElementById("rule-banner");
       function setSign(ok) {
         signFront.map = ok ? signTexOk : signTexBan;
         signFront.needsUpdate = true;
-        ruleBanner.textContent = ok ? STORY_META.ruleOk : STORY_META.rule;
-        ruleBanner.classList.toggle("ok", !!ok);
       }
 
       // --- Characters Factory (Roblox-like blocky toy rigs) ---
@@ -1767,8 +1744,8 @@
 
       const chars = {
         player:  createCharacter({ name: "Azka", torsoColor: 0x2563eb, legColor: 0x1e293b, skinColor: "#f1c27d", hairColor: 0x1f2937 }),
-        wahid:   createCharacter({ name: "Wahid", torsoColor: 0xdc2626, legColor: 0x1f2937, skinColor: "#c68642", accessory: "cap", accessoryColor: 0x991b1b, carryColor: 0xa855f7 }),
-        lia:     createCharacter({ name: "Lia", torsoColor: 0x16a34a, legColor: 0x1e293b, skinColor: "#f1c27d", accessory: "glasses", accessoryColor: 0x111827, hairColor: 0x3b2314, carryColor: 0xfacc15 }),
+        lia:   createCharacter({ name: "Lia", torsoColor: 0xdc2626, legColor: 0x1f2937, skinColor: "#c68642", accessory: "cap", accessoryColor: 0x991b1b, carryColor: 0xa855f7 }),
+        wahid:     createCharacter({ name: "Wahid", torsoColor: 0x16a34a, legColor: 0x1e293b, skinColor: "#f1c27d", accessory: "glasses", accessoryColor: 0x111827, hairColor: 0x3b2314, carryColor: 0xfacc15 }),
         indra:   createCharacter({ name: "Indra", torsoColor: 0x0284c7, legColor: 0x334155, skinColor: "#e0ac69", accessory: "backpack", accessoryColor: 0x0f172a, hairColor: 0x111827, carryColor: 0x38bdf8 }),
         serlin:  createCharacter({ name: "Serlin", torsoColor: 0x9333ea, legColor: 0x1e293b, skinColor: "#e8b98a", accessory: "cap", accessoryColor: 0xf472b6, hairColor: 0x4a2c1a, carryColor: 0xfb7185 }),
         niko:    createCharacter({ name: "Niko", torsoColor: 0x64748b, legColor: 0x334155, skinColor: "#d9a066", accessory: "backpack", accessoryColor: 0x92400e, hairColor: 0x111827, tired: true }),
@@ -1916,7 +1893,7 @@
         bridgeToolsView:  { pos: [27.5, 5.8, 9.5],  look: [37.2, 2.0, -2.5] }
       };
 
-      const TEAM_IDS = ["player", "wahid", "lia", "indra", "serlin"];
+      const TEAM_IDS = ["player", "lia", "wahid", "indra", "serlin"];
 
       function computeFollow() {
         const f = camState.follow;
@@ -2062,14 +2039,14 @@
         });
 
         const farCorners = () => {
-          put(chars.wahid, -18, 2, 0, 2);
-          put(chars.lia, -20, -4, 0, 2);
+          put(chars.lia, -18, 2, 0, 2);
+          put(chars.wahid, -20, -4, 0, 2);
           put(chars.indra, 18, -4, 0, 2);
           put(chars.serlin, 20, 2, 0, 2);
         };
         const lineUp = () => {
-          put(chars.wahid, -5.3, 0);
-          put(chars.lia, -1.78, 0);
+          put(chars.lia, -5.3, 0);
+          put(chars.wahid, -1.78, 0);
           put(chars.indra, 1.78, 0);
           put(chars.serlin, 5.3, 0);
           put(chars.player, -3.4, -2.5);
@@ -2117,8 +2094,8 @@
           case "teamWalkIn":
             giveBadge(chars.player, true);
             put(chars.player, 0, 2);
-            put(chars.wahid, -12, 1.5, 0, 2, true);
-            put(chars.lia, -2, -9.5, 0, 2, true);
+            put(chars.lia, -12, 1.5, 0, 2, true);
+            put(chars.wahid, -2, -9.5, 0, 2, true);
             put(chars.indra, 2, -9.5, 0, 2, true);
             put(chars.serlin, 12, 1.5, 0, 2, true);
             break;
@@ -2127,8 +2104,8 @@
             worldFrozen = true;
             giveBadge(chars.player, true);
             put(chars.player, 0, 2);
-            put(chars.wahid, -4.6, 1.2, 0, 2, true);
-            put(chars.lia, -1.8, -1.6, 0, 2, true);
+            put(chars.lia, -4.6, 1.2, 0, 2, true);
+            put(chars.wahid, -1.8, -1.6, 0, 2, true);
             put(chars.indra, 1.8, -1.6, 0, 2, true);
             put(chars.serlin, 4.6, 1.2, 0, 2, true);
             teamPiles.forEach(p => p.visible = true);
@@ -2152,17 +2129,17 @@
             giveBadge(chars.player, true);
             put(chars.player, -10.5, -1.5, -16, -11);
             // Teammates start facing random directions, then line up when block 3 lands
-            placeChar(chars.wahid, -12.5, -0.5, -Math.PI * 0.5, false);
-            placeChar(chars.lia, -9.0, -0.2, 0.4, false);
+            placeChar(chars.lia, -12.5, -0.5, -Math.PI * 0.5, false);
+            placeChar(chars.wahid, -9.0, -0.2, 0.4, false);
             placeChar(chars.indra, -7.2, -1.8, Math.PI * 0.35, false);
             placeChar(chars.serlin, -14.2, -1.6, 0.2, false);
             break;
 
           case "punchlineTalk":
             giveBadge(chars.player, true);
-            put(chars.wahid, -1.5, 1.5, 1.5, 1.5);
+            put(chars.lia, -1.5, 1.5, 1.5, 1.5);
             put(chars.player, 1.5, 1.5, -1.5, 1.5);
-            put(chars.lia, -8, -4, 0, 2);
+            put(chars.wahid, -8, -4, 0, 2);
             put(chars.indra, 8, -4, 0, 2);
             put(chars.serlin, 10, -2, 0, 2);
             stairsDone();
@@ -2172,8 +2149,8 @@
             giveBadge(chars.player, true);
             bridgeDone();
             placeChar(chars.player, 13.5, -3.0, Math.PI * 0.5, false);
-            placeChar(chars.wahid, 11.8, -3.9, Math.PI * 0.5, false);
-            placeChar(chars.lia, 11.8, -2.1, Math.PI * 0.5, false);
+            placeChar(chars.lia, 11.8, -3.9, Math.PI * 0.5, false);
+            placeChar(chars.wahid, 11.8, -2.1, Math.PI * 0.5, false);
             placeChar(chars.indra, 10.2, -3.9, Math.PI * 0.5, false);
             placeChar(chars.serlin, 10.2, -2.1, Math.PI * 0.5, false);
             break;
@@ -2181,10 +2158,10 @@
           case "badgePass":
           case "gdgocOnboarding":
             bridgeDone();
-            giveBadge(chars.wahid, preset === "gdgocOnboarding");
+            giveBadge(chars.lia, preset === "gdgocOnboarding");
             placeChar(chars.player, 32.8, -3.0, -0.3, false);
-            placeChar(chars.wahid, 31.0, -3.9, -0.3, false);
-            placeChar(chars.lia, 31.0, -2.1, -0.3, false);
+            placeChar(chars.lia, 31.0, -3.9, -0.3, false);
+            placeChar(chars.wahid, 31.0, -2.1, -0.3, false);
             placeChar(chars.indra, 29.4, -3.9, -0.3, false);
             placeChar(chars.serlin, 29.4, -2.1, -0.3, false);
             break;
@@ -2200,7 +2177,7 @@
             break;
 
           case "teamWalkIn":
-            [["wahid", -4.6, 1.2], ["lia", -1.8, -1.6], ["indra", 1.8, -1.6], ["serlin", 4.6, 1.2]].forEach(([id, x, z]) => {
+            [["lia", -4.6, 1.2], ["wahid", -1.8, -1.6], ["indra", 1.8, -1.6], ["serlin", 4.6, 1.2]].forEach(([id, x, z]) => {
               moveChar(chars[id], x, z, faceAt(x, z, 0, 2), 2.9);
             });
             teamPiles.forEach(p => p.visible = true);
@@ -2215,8 +2192,8 @@
             SoundFX.playFlip();
             break;
 
-          case "dropBadgeWahid":
-            giveBadge(chars.wahid, true);
+          case "dropBadgeLia":
+            giveBadge(chars.lia, true);
             badgeAnim = { dropping: true, y: 9.5, vy: 0 };
             badgeGroup.position.y = 9.5;
             break;
@@ -2263,8 +2240,8 @@
             // All four teammates turn and face the exact same direction toward the tower
             const alignedYaw = Math.atan2(-16 - (-10.5), -11 - (-1.5));
             chars.player.targetRotY = alignedYaw;
-            chars.wahid.targetRotY = alignedYaw;
             chars.lia.targetRotY = alignedYaw;
+            chars.wahid.targetRotY = alignedYaw;
             chars.indra.targetRotY = alignedYaw;
             chars.serlin.targetRotY = alignedYaw;
             break;
@@ -2272,8 +2249,8 @@
 
           case "startBridgeWalk":
             moveChar(chars.player, 32.8, -3.0, Math.PI * 0.5, 1.22);
-            moveChar(chars.wahid,    31.0, -3.9, Math.PI * 0.5, 1.22);
-            moveChar(chars.lia,  31.0, -2.1, Math.PI * 0.5, 1.22);
+            moveChar(chars.lia,    31.0, -3.9, Math.PI * 0.5, 1.22);
+            moveChar(chars.wahid,  31.0, -2.1, Math.PI * 0.5, 1.22);
             moveChar(chars.indra,  29.4, -3.9, Math.PI * 0.5, 1.22);
             moveChar(chars.serlin, 29.4, -2.1, Math.PI * 0.5, 1.22);
             break;
