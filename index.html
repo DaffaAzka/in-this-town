@@ -585,7 +585,7 @@
       cues.forEach(c => {
         c.at = Math.round(t * 100) / 100;
         const len = c.text ? c.text.length : 0;
-        const hold = c.hold !== undefined ? c.hold : (len ? 1.4 : 0.8);
+        const hold = c.hold !== undefined ? c.hold : (len ? 2.0 : 1.0);
         t = c.at + len * 0.046 + hold;
       });
       return cues;
@@ -963,6 +963,7 @@
         tex.wrapT = THREE.RepeatWrapping;
         tex.repeat.set(repeatX, repeatY);
         tex.magFilter = THREE.NearestFilter;
+        tex.minFilter = THREE.NearestFilter;
         return tex;
       }
 
@@ -997,7 +998,7 @@
         return tex;
       }
 
-      function makeNameTag(name) {
+      function makeNameTag(name, y = 3.45) {
         const c = document.createElement("canvas");
         c.width = 256;
         c.height = 64;
@@ -1010,8 +1011,8 @@
         ctx.textBaseline = "middle";
         ctx.fillText(name, 128, 33);
         const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
-        sprite.scale.set(2.4, 0.6, 1);
-        sprite.position.y = 3.95;
+        sprite.scale.set(1.8, 0.45, 1);
+        sprite.position.y = y;
         return sprite;
       }
 
@@ -1143,41 +1144,152 @@
       }
 
       // --- Build Baseplate & Town Environment ---
+      const TOWN_LAYOUT = {
+        baseplate: { center: [0, -0.5, 0], size: [160, 1, 160] },
+        plaza: { center: [0, 0.05, 0], size: [24, 0.14, 20], top: 0.12 },
+        road: {
+          surfaceY: 0.075,
+          verticalY: 0.078,
+          horizontal: { center: [0, 0.035, -22], size: [84, 0.08, 6.5] },
+          vertical: [
+            { center: [15.5, 0.038, -26.75], size: [6.5, 0.08, 32.5] },
+            { center: [15.5, 0.038, 15.075], size: [6.5, 0.08, 20.05] }
+          ],
+          junction: [15.5, -22]
+        },
+        lake: { center: [22, 0.04, -3], size: [19, 0.14, 15], top: 0.11 },
+        bridge: {
+          z: -3,
+          width: 3.6,
+          deckTop: 0.625,
+          decks: [
+            { center: [16.8, 0.45, -3], size: [9.5, 0.35, 3.6] },
+            { center: [26.8, 0.45, -3], size: [10.5, 0.35, 3.6] }
+          ],
+          postXs: [[13, 15.5, 18, 20.5], [23.5, 26, 28.5, 31]],
+          deadEndBar: [21.4, 1.15, -3],
+          ramps: [
+            { center: [11.425, 0.317, -3], size: [1.3, 0.12, 3.6], rotation: 0.4 },
+            { center: [32.65, 0.377, -3], size: [1.25, 0.12, 3.6], rotation: -0.31 }
+          ],
+          entry: { start: 10.8, end: 12.05, low: 0.12, high: 0.625 },
+          exit: { start: 32.05, end: 33.25, high: 0.625, low: 0.245 }
+        },
+        shore: {
+          top: 0.245,
+          west: { x: [12, 12.5], z: [-11, -4.8, -1.2, 5] },
+          eastPieces: [
+            { center: [32.65, 0.12, -9.9], size: [1.2, 0.25, 10.2] },
+            { center: [32.65, 0.12, 3.9], size: [1.2, 0.25, 10.2] },
+            { center: [43.125, 0.12, -3], size: [19.75, 0.25, 24] }
+          ]
+        },
+        towerLot: { center: [-16, 0, -14], size: [5.2, 22.5, 5.2] },
+        stairs: [
+          { x: -16, z: -4.2, targetY: 1, w: 6.4, h: 2, d: 2.8 },
+          { x: -16, z: -7, targetY: 2, w: 6.4, h: 4, d: 2.8 },
+          { x: -16, z: -9.8, targetY: 3, w: 6.4, h: 6, d: 2.8 }
+        ],
+        houseLots: [
+          { position: [-24, -40], size: [6, 4.5, 5], body: 0xfef08a, roof: 0xdc2626, rotation: 0.2 },
+          { position: [-3, -40], size: [5.5, 5.5, 5], body: 0xbfdbfe, roof: 0x1d4ed8, rotation: 0 },
+          { position: [25.5, -40], size: [6.5, 4.2, 5], body: 0xfecdd3, roof: 0xe11d48, rotation: -0.15 },
+          { position: [-26, 16], size: [5.5, 4, 5], body: 0xd9f99d, roof: 0x15803d, rotation: 0.6 }
+        ],
+        trees: [
+          [-30, 4, 1.0], [-14, 12, 1.15], [-11, 16, 0.9], [24, 15, 1.0],
+          [24, -14, 1.0], [-26, -6, 1.2], [-26, 8, 1.0], [48, -11, 1.15],
+          [49, 4, 1.05], [-8, -30, 1.1], [2, -31, 1.0]
+        ],
+        benchSpot: { center: [-9.5, 0.12, 8.2], seatTop: 1.12 },
+        props: {
+          lamps: [[-10.5, -0.5], [10, 7.5]],
+          fence: { center: [46, 7], length: 8 },
+          flowers: [[8.8, 4.8], [10.2, 3.8], [8.8, 2.8]],
+          spawnPad: [7.6, 7.2],
+          waterEdge: [31.56, -3]
+        },
+        trafficLight: [15.5, 0, -22],
+        ruleSign: [9, 0, -6.8],
+        gdgocBoard: { x: 37.6, z: -7.2, startOffset: -5 }
+      };
+
+      function insideRect(x, z, center, size) {
+        return Math.abs(x - center[0]) <= size[0] / 2 && Math.abs(z - center[2]) <= size[2] / 2;
+      }
+
+      function groundHeightAt(x, z) {
+        const road = TOWN_LAYOUT.road;
+        if (insideRect(x, z, road.horizontal.center, road.horizontal.size)) return road.surfaceY;
+        if (road.vertical.some(segment => insideRect(x, z, segment.center, segment.size))) return road.verticalY;
+
+        const bridge = TOWN_LAYOUT.bridge;
+        const bridgeZ = Math.abs(z - bridge.z) <= bridge.width / 2;
+        if (bridgeZ) {
+          if (x >= bridge.entry.start && x < bridge.entry.end) {
+            const t = (x - bridge.entry.start) / (bridge.entry.end - bridge.entry.start);
+            return bridge.entry.low + t * (bridge.entry.high - bridge.entry.low);
+          }
+          if (x >= bridge.decks[0].center[0] - bridge.decks[0].size[0] / 2 &&
+              x <= bridge.decks[1].center[0] + bridge.decks[1].size[0] / 2) {
+            return bridge.deckTop;
+          }
+          if (x > bridge.exit.start && x <= bridge.exit.end) {
+            const t = (x - bridge.exit.start) / (bridge.exit.end - bridge.exit.start);
+            return bridge.exit.high + t * (bridge.exit.low - bridge.exit.high);
+          }
+        }
+
+        const west = TOWN_LAYOUT.shore.west;
+        if (x >= west.x[0] && x <= west.x[1] &&
+            ((z >= west.z[0] && z <= west.z[1]) || (z >= west.z[2] && z <= west.z[3]))) {
+          return TOWN_LAYOUT.shore.top;
+        }
+        if (TOWN_LAYOUT.shore.eastPieces.some(piece => insideRect(x, z, piece.center, piece.size))) return TOWN_LAYOUT.shore.top;
+        if (insideRect(x, z, TOWN_LAYOUT.lake.center, TOWN_LAYOUT.lake.size)) return TOWN_LAYOUT.lake.top;
+        if (insideRect(x, z, TOWN_LAYOUT.plaza.center, TOWN_LAYOUT.plaza.size)) return TOWN_LAYOUT.plaza.top;
+        return 0;
+      }
+
       const grassTex = makeStudTexture("#65b741", "#57a635", 64, 64);
       const baseplate = new THREE.Mesh(
-        new THREE.BoxGeometry(160, 1, 160),
+        new THREE.BoxGeometry(...TOWN_LAYOUT.baseplate.size),
         new THREE.MeshLambertMaterial({ map: grassTex })
       );
-      baseplate.position.set(0, -0.5, 0);
+      baseplate.position.set(...TOWN_LAYOUT.baseplate.center);
       baseplate.receiveShadow = true;
       scene.add(baseplate);
 
       // Grey concrete town plaza
       const plazaTex = makeStudTexture("#a1a7b3", "#8d939e", 14, 14);
       const plaza = new THREE.Mesh(
-        new THREE.BoxGeometry(24, 0.14, 20),
+        new THREE.BoxGeometry(...TOWN_LAYOUT.plaza.size),
         new THREE.MeshLambertMaterial({ map: plazaTex })
       );
-      plaza.position.set(0, 0.05, 0);
+      plaza.position.set(...TOWN_LAYOUT.plaza.center);
       plaza.receiveShadow = true;
       scene.add(plaza);
 
       // Asphalt roads
       const roadMat = new THREE.MeshLambertMaterial({ color: 0x3f444e });
-      const roadH = new THREE.Mesh(new THREE.BoxGeometry(84, 0.08, 6.5), roadMat);
-      roadH.position.set(0, 0.03, -12.5);
+      const roadH = new THREE.Mesh(new THREE.BoxGeometry(...TOWN_LAYOUT.road.horizontal.size), roadMat);
+      roadH.position.set(...TOWN_LAYOUT.road.horizontal.center);
       roadH.receiveShadow = true;
       scene.add(roadH);
 
-      const roadV = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.08, 66), roadMat);
-      roadV.position.set(8, 0.03, -12);
-      roadV.receiveShadow = true;
-      scene.add(roadV);
+      const roadV = [];
+      TOWN_LAYOUT.road.vertical.forEach(segment => {
+        const piece = new THREE.Mesh(new THREE.BoxGeometry(...segment.size), roadMat);
+        piece.position.set(...segment.center);
+        piece.receiveShadow = true;
+        scene.add(piece);
+        roadV.push(piece);
+      });
 
       // Dashed white road lines
       for (let x = -34; x <= 34; x += 5) {
-        const stripe = makeBox(2.2, 0.09, 0.28, 0xf8fafc, false, true);
-        stripe.position.set(x, 0.04, -12.5);
+        const stripe = makeBox(2.2, 0.02, 0.28, 0xf8fafc, false, false);
+        stripe.position.set(x, TOWN_LAYOUT.road.horizontal.center[1] + 0.05, TOWN_LAYOUT.road.horizontal.center[2]);
         scene.add(stripe);
       }
 
@@ -1193,15 +1305,11 @@
         const crown2 = makeBox(2.0 * scale, 1.4 * scale, 2.0 * scale, 0x3cb371);
         crown2.position.y = 4.4 * scale;
         g.add(crown2);
-        g.position.set(x, 0, z);
+        g.position.set(x, groundHeightAt(x, z), z);
         scene.add(g);
       }
 
-      [
-        [-14, 4, 1.0], [-14, 12, 1.15], [-11, 16, 0.9], [14, 15, 1.0],
-        [14, -19, 1.0], [-26, -6, 1.2], [-26, 8, 1.0], [48, -11, 1.15],
-        [49, 4, 1.05], [-8, -22, 1.1], [2, -24, 1.0]
-      ].forEach(([x, z, s]) => addTree(x, z, s));
+      TOWN_LAYOUT.trees.forEach(([x, z, s]) => addTree(x, z, s));
 
       function addHouse(x, z, w, h, d, bodyCol, roofCol, rotY = 0) {
         const g = new THREE.Group();
@@ -1220,15 +1328,14 @@
         const win2 = makeBox(1.0, 1.0, 0.2, 0xbae6fd, false, false);
         win2.position.set(w * 0.26, h * 0.6, d / 2 + 0.06);
         g.add(win2);
-        g.position.set(x, 0, z);
+        g.position.set(x, groundHeightAt(x, z), z);
         g.rotation.y = rotY;
         scene.add(g);
       }
 
-      addHouse(-24, -22, 6, 4.5, 5, 0xfef08a, 0xdc2626, 0.2);
-      addHouse(-3, -24, 5.5, 5.5, 5, 0xbfdbfe, 0x1d4ed8, 0);
-      addHouse(16, -24, 6.5, 4.2, 5, 0xfecdd3, 0xe11d48, -0.15);
-      addHouse(-26, 16, 5.5, 4.0, 5, 0xd9f99d, 0x15803d, 0.6);
+      TOWN_LAYOUT.houseLots.forEach(lot => {
+        addHouse(lot.position[0], lot.position[1], lot.size[0], lot.size[1], lot.size[2], lot.body, lot.roof, lot.rotation);
+      });
 
       // Blocky white clouds drifting in the sky
       const clouds = [];
@@ -1245,7 +1352,7 @@
 
       // --- Landmark 1: 20-Story Stairless Tower (town tour and stair reveal) ---
       const towerGroup = new THREE.Group();
-      towerGroup.position.set(-16, 0, -14);
+      towerGroup.position.set(...TOWN_LAYOUT.towerLot.center);
       scene.add(towerGroup);
 
       for (let floor = 0; floor < 20; floor++) {
@@ -1256,12 +1363,12 @@
 
         // Windows on front/side faces, ZERO stairs anywhere
         if (floor > 0) {
-          const winStrip = makeBox(3.8, 0.45, 5.32, 0x38bdf8, false, false);
-          winStrip.position.y = floor * 1.1 + 0.58;
+          const winStrip = makeBox(3.8, 0.45, 0.06, 0x38bdf8, false, false);
+          winStrip.position.set(0, floor * 1.1 + 0.58, 2.63);
           towerGroup.add(winStrip);
 
-          const winSide = makeBox(5.32, 0.45, 3.8, 0x38bdf8, false, false);
-          winSide.position.y = floor * 1.1 + 0.58;
+          const winSide = makeBox(0.06, 0.45, 3.8, 0x38bdf8, false, false);
+          winSide.position.set(2.63, floor * 1.1 + 0.58, 0);
           towerGroup.add(winSide);
         }
       }
@@ -1276,11 +1383,7 @@
 
       // Three big stair blocks positioned leading up to the tower front
       const stairBlocks = [];
-      const stairSpecs = [
-        { x: -16, z: -4.2, targetY: 1.0,  w: 6.4, h: 2.0, d: 2.8, text: STAIR_BLOCKS_DATA[0] },
-        { x: -16, z: -7.0, targetY: 2.0,  w: 6.4, h: 4.0, d: 2.8, text: STAIR_BLOCKS_DATA[1] },
-        { x: -16, z: -9.8, targetY: 3.0,  w: 6.4, h: 6.0, d: 2.8, text: STAIR_BLOCKS_DATA[2] }
-      ];
+      const stairSpecs = TOWN_LAYOUT.stairs.map((spec, idx) => Object.assign({}, spec, { text: STAIR_BLOCKS_DATA[idx] }));
       stairSpecs.forEach((spec, idx) => {
         const g = new THREE.Group();
         const block = makeBox(spec.w, spec.h, spec.d, [0x2563eb, 0x16a34a, 0xf59e0b][idx]);
@@ -1292,7 +1395,7 @@
           new THREE.PlaneGeometry(spec.w - 0.3, 1.75),
           new THREE.MeshBasicMaterial({ map: tex })
         );
-        labelPlane.position.set(0, spec.h / 2 - 0.98, spec.d / 2 + 0.03);
+        labelPlane.position.set(0, spec.h / 2 - 0.98, spec.d / 2 + 0.045);
         g.add(labelPlane);
 
         g.position.set(spec.x, spec.targetY + 18, spec.z);
@@ -1310,52 +1413,82 @@
 
       // --- Landmark 2: Lake & Bridge to Nowhere ---
       const lake = new THREE.Mesh(
-        new THREE.BoxGeometry(19, 0.14, 15),
+        new THREE.BoxGeometry(...TOWN_LAYOUT.lake.size),
         new THREE.MeshLambertMaterial({ color: 0x2563eb })
       );
-      lake.position.set(22, 0.04, -3);
+      lake.position.set(...TOWN_LAYOUT.lake.center);
       lake.receiveShadow = true;
       scene.add(lake);
 
       // Lake rim
-      const shoreWest = makeBox(2.2, 0.25, 16, 0xeab308, false, true);
-      shoreWest.position.set(11.8, 0.12, -3);
-      scene.add(shoreWest);
+      const shoreTex = makeStudTexture("#65b741", "#4f9e32", 14, 12);
+      const shoreMat = new THREE.MeshLambertMaterial({ map: shoreTex });
+      [
+        { center: [12.25, 0.12, -7.9], size: [0.5, 0.25, 6.2] },
+        { center: [12.25, 0.12, 1.9], size: [0.5, 0.25, 6.2] }
+      ].forEach(spec => {
+        const bank = new THREE.Mesh(new THREE.BoxGeometry(...spec.size), shoreMat);
+        bank.position.set(...spec.center);
+        bank.receiveShadow = true;
+        scene.add(bank);
+      });
 
-      const shoreEast = makeBox(22, 0.25, 24, 0x65b741, false, true);
-      shoreEast.position.set(42, 0.12, -3);
-      scene.add(shoreEast);
+      TOWN_LAYOUT.shore.eastPieces.forEach(spec => {
+        const bank = new THREE.Mesh(new THREE.BoxGeometry(...spec.size), shoreMat);
+        bank.position.set(...spec.center);
+        bank.receiveShadow = true;
+        scene.add(bank);
+      });
 
       // Bridge first half (always present)
       const bridgeHalf1 = new THREE.Group();
-      const deck1 = makeBox(9.5, 0.35, 3.6, 0x92400e);
-      deck1.position.set(16.8, 0.45, -3);
+      const bridgeTex = makeStudTexture("#92400e", "#78350f", 10, 4);
+      const bridgeMat = new THREE.MeshLambertMaterial({ map: bridgeTex });
+      const deck1 = new THREE.Mesh(new THREE.BoxGeometry(...TOWN_LAYOUT.bridge.decks[0].size), bridgeMat);
+      deck1.position.set(...TOWN_LAYOUT.bridge.decks[0].center);
+      deck1.castShadow = true;
+      deck1.receiveShadow = true;
       bridgeHalf1.add(deck1);
-      for (let x = 13; x <= 21; x += 2.5) {
+      TOWN_LAYOUT.bridge.postXs[0].forEach(x => {
         [-1.6, 1.6].forEach(dz => {
           const post = makeBox(0.25, 1.1, 0.25, 0x78350f);
-          post.position.set(x, 0.95, -3 + dz);
+          post.position.set(x, 0.95, TOWN_LAYOUT.bridge.z + dz);
           bridgeHalf1.add(post);
         });
-      }
+      });
       // Dead-end barrier on half-bridge
       const deadEndBar = makeBox(0.28, 0.32, 3.4, 0xdc2626);
-      deadEndBar.position.set(21.4, 1.15, -3);
+      deadEndBar.position.set(...TOWN_LAYOUT.bridge.deadEndBar);
       bridgeHalf1.add(deadEndBar);
+      TOWN_LAYOUT.bridge.ramps.slice(0, 1).forEach(spec => {
+        const ramp = new THREE.Mesh(new THREE.BoxGeometry(...spec.size), bridgeMat);
+        ramp.position.set(...spec.center);
+        ramp.rotation.z = spec.rotation;
+        ramp.receiveShadow = true;
+        bridgeHalf1.add(ramp);
+      });
       scene.add(bridgeHalf1);
 
       // Bridge second half, revealed after the team aligns
       const bridgeHalf2 = new THREE.Group();
-      const deck2 = makeBox(10.5, 0.35, 3.6, 0x92400e);
-      deck2.position.set(26.8, 0.45, -3);
+      const deck2 = new THREE.Mesh(new THREE.BoxGeometry(...TOWN_LAYOUT.bridge.decks[1].size), bridgeMat);
+      deck2.position.set(...TOWN_LAYOUT.bridge.decks[1].center);
+      deck2.castShadow = true;
+      deck2.receiveShadow = true;
       bridgeHalf2.add(deck2);
-      for (let x = 23.5; x <= 31; x += 2.5) {
+      TOWN_LAYOUT.bridge.postXs[1].forEach(x => {
         [-1.6, 1.6].forEach(dz => {
           const post = makeBox(0.25, 1.1, 0.25, 0x78350f);
-          post.position.set(x, 0.95, -3 + dz);
+          post.position.set(x, 0.95, TOWN_LAYOUT.bridge.z + dz);
           bridgeHalf2.add(post);
         });
-      }
+      });
+      const exitRampSpec = TOWN_LAYOUT.bridge.ramps[1];
+      const exitRamp = new THREE.Mesh(new THREE.BoxGeometry(...exitRampSpec.size), bridgeMat);
+      exitRamp.position.set(...exitRampSpec.center);
+      exitRamp.rotation.z = exitRampSpec.rotation;
+      exitRamp.receiveShadow = true;
+      bridgeHalf2.add(exitRamp);
       bridgeHalf2.visible = false;
       scene.add(bridgeHalf2);
 
@@ -1443,12 +1576,12 @@
         const row = Math.floor(idx / 3);
         const tx = 35.8 + col * 2.65;
         const tz = -2.2 + row * 4.4;
-        const targetY = 1.25 + (1 - row) * 0.45;
         g.position.set(tx, -2.5, tz);
         g.rotation.y = -0.35;
         g.visible = false;
         scene.add(g);
-        toolCrates.push({ group: g, targetY, currentY: -2.5, active: false, delay: idx * 0.18 });
+        const groundedTargetY = groundHeightAt(tx, tz) + 2.15 / 2;
+        toolCrates.push({ group: g, targetY: groundedTargetY, currentY: -2.5, active: false, delay: idx * 0.18 });
       });
       let toolsSpawnElapsed = 0;
       let toolsSpawning = false;
@@ -1498,11 +1631,13 @@
       gdgocBoard.position.set(0, 2.5, 0);
       gdgocBoard.castShadow = true;
       gdgocGroup.add(gdgocPillarL, gdgocPillarR, gdgocBoard);
-      gdgocGroup.position.set(37.6, -5.0, -7.2);
+      const gdgocBaseY = groundHeightAt(TOWN_LAYOUT.gdgocBoard.x, TOWN_LAYOUT.gdgocBoard.z);
+      const gdgocStartY = gdgocBaseY + TOWN_LAYOUT.gdgocBoard.startOffset;
+      gdgocGroup.position.set(TOWN_LAYOUT.gdgocBoard.x, gdgocStartY, TOWN_LAYOUT.gdgocBoard.z);
       gdgocGroup.rotation.y = -0.28;
       gdgocGroup.visible = false;
       scene.add(gdgocGroup);
-      let gdgocAnim = { active: false, y: -5.0, targetY: 0 };
+      let gdgocAnim = { active: false, y: gdgocStartY, targetY: gdgocBaseY };
 
       const agileBlocks = [];
       AGILE_PEEK_DATA.forEach((item, idx) => {
@@ -1527,7 +1662,11 @@
 
       // --- Landmark 3: 9-Color Traffic Light ---
       const trafficGroup = new THREE.Group();
-      trafficGroup.position.set(6.5, 0, -10.5);
+      trafficGroup.position.set(
+        TOWN_LAYOUT.trafficLight[0],
+        groundHeightAt(TOWN_LAYOUT.trafficLight[0], TOWN_LAYOUT.trafficLight[2]),
+        TOWN_LAYOUT.trafficLight[2]
+      );
       scene.add(trafficGroup);
 
       const pole = makeBox(0.36, 4.6, 0.36, 0x334155);
@@ -1557,16 +1696,92 @@
 
       // Bench for the ignored student
       const benchGroup = new THREE.Group();
-      benchGroup.position.set(-9.5, 0, 8.2);
-      const seat = makeBox(2.6, 0.2, 0.9, 0x92400e);
-      seat.position.y = 0.6;
+      const benchGround = groundHeightAt(TOWN_LAYOUT.benchSpot.center[0], TOWN_LAYOUT.benchSpot.center[2]);
+      benchGroup.position.set(
+        TOWN_LAYOUT.benchSpot.center[0],
+        benchGround,
+        TOWN_LAYOUT.benchSpot.center[2]
+      );
+      const seat = makeBox(3.3, 0.2, 0.9, 0x92400e);
+      seat.position.y = TOWN_LAYOUT.benchSpot.seatTop - benchGround - 0.1;
       benchGroup.add(seat);
       const legL = makeBox(0.2, 0.6, 0.8, 0x475569);
-      legL.position.set(-1.0, 0.3, 0);
+      legL.position.set(-1.3, 0.3, 0);
       const legR = makeBox(0.2, 0.6, 0.8, 0x475569);
-      legR.position.set(1.0, 0.3, 0);
-      benchGroup.add(legL, legR);
+      legR.position.set(1.3, 0.3, 0);
+      const backrest = makeBox(3.3, 1.4, 0.16, 0x78350f);
+      backrest.position.set(0, seat.position.y + 0.8, -0.37);
+      benchGroup.add(legL, legR, backrest);
       scene.add(benchGroup);
+
+      const propBaseMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+      const lampHeadMat = new THREE.MeshLambertMaterial({ color: 0xfacc15 });
+      TOWN_LAYOUT.props.lamps.forEach(([x, z]) => {
+        const lamp = new THREE.Group();
+        lamp.position.set(x, groundHeightAt(x, z), z);
+        const poleGeo = new THREE.BoxGeometry(0.22, 3.8, 0.22);
+        const headGeo = new THREE.BoxGeometry(0.9, 0.42, 0.9);
+        const pole = new THREE.Mesh(poleGeo, propBaseMat);
+        pole.position.y = 1.9;
+        const head = new THREE.Mesh(headGeo, lampHeadMat);
+        head.position.y = 3.92;
+        lamp.add(pole, head);
+        scene.add(lamp);
+      });
+
+      const fence = new THREE.Group();
+      const [fenceX, fenceZ] = TOWN_LAYOUT.props.fence.center;
+      fence.position.set(fenceX, groundHeightAt(fenceX, fenceZ), fenceZ);
+      const fencePostGeo = new THREE.BoxGeometry(0.24, 0.95, 0.24);
+      const fenceRailGeo = new THREE.BoxGeometry(TOWN_LAYOUT.props.fence.length, 0.18, 0.16);
+      const fenceMat = new THREE.MeshLambertMaterial({ color: 0x78350f });
+      for (let i = 0; i < 5; i++) {
+        const post = new THREE.Mesh(fencePostGeo, fenceMat);
+        post.position.set(-TOWN_LAYOUT.props.fence.length / 2 + i * 2, 0.475, 0);
+        fence.add(post);
+      }
+      [0.35, 0.8].forEach(y => {
+        const rail = new THREE.Mesh(fenceRailGeo, fenceMat);
+        rail.position.set(0, y, 0);
+        fence.add(rail);
+      });
+      scene.add(fence);
+
+      const flowerStemGeo = new THREE.BoxGeometry(0.08, 0.42, 0.08);
+      const flowerHeadGeo = new THREE.BoxGeometry(0.28, 0.2, 0.28);
+      const flowerStemMat = new THREE.MeshLambertMaterial({ color: 0x15803d });
+      const flowerMats = [
+        new THREE.MeshLambertMaterial({ color: 0xf472b6 }),
+        new THREE.MeshLambertMaterial({ color: 0xfacc15 }),
+        new THREE.MeshLambertMaterial({ color: 0xa855f7 })
+      ];
+      TOWN_LAYOUT.props.flowers.forEach(([x, z], idx) => {
+        const flower = new THREE.Group();
+        flower.position.set(x, groundHeightAt(x, z), z);
+        const stem = new THREE.Mesh(flowerStemGeo, flowerStemMat);
+        stem.position.y = 0.21;
+        const head = new THREE.Mesh(flowerHeadGeo, flowerMats[idx % flowerMats.length]);
+        head.position.y = 0.49;
+        flower.add(stem, head);
+        scene.add(flower);
+      });
+
+      const spawnPad = new THREE.Group();
+      const [spawnX, spawnZ] = TOWN_LAYOUT.props.spawnPad;
+      spawnPad.position.set(spawnX, groundHeightAt(spawnX, spawnZ), spawnZ);
+      const spawnBase = makeBox(2, 0.08, 2, 0x2563eb, false, true);
+      spawnBase.position.y = 0.05;
+      const spawnMarkA = makeBox(0.9, 0.025, 0.18, 0xffffff, false, false);
+      spawnMarkA.position.y = 0.105;
+      const spawnMarkB = makeBox(0.18, 0.025, 0.9, 0xffffff, false, false);
+      spawnMarkB.position.y = 0.105;
+      spawnPad.add(spawnBase, spawnMarkA, spawnMarkB);
+      scene.add(spawnPad);
+
+      const waterEdge = makeBox(0.12, 0.2, 15, 0x67e8f9, false, false);
+      waterEdge.position.set(TOWN_LAYOUT.props.waterEdge[0], 0.1, TOWN_LAYOUT.props.waterEdge[1]);
+      waterEdge.visible = false;
+      scene.add(waterEdge);
 
       // --- Town rule sign: the rule lives in the world, not only in the captions ---
       function makeSignTexture(line1, line2, bg, banned) {
@@ -1620,7 +1835,11 @@
       const signPostR = makeBox(0.35, 3.8, 0.35, 0x374151);
       signPostR.position.set(2.7, 1.9, -0.1);
       signGroup.add(signBoard, signPostL, signPostR);
-      signGroup.position.set(6.2, 0, -3.2);
+      signGroup.position.set(
+        TOWN_LAYOUT.ruleSign[0],
+        groundHeightAt(TOWN_LAYOUT.ruleSign[0], TOWN_LAYOUT.ruleSign[2]),
+        TOWN_LAYOUT.ruleSign[2]
+      );
       signGroup.rotation.y = -0.15;
       scene.add(signGroup);
 
@@ -1630,8 +1849,11 @@
       }
 
       // --- Characters Factory (Roblox-like blocky toy rigs) ---
+      const shirtStripeGeo = new THREE.BoxGeometry(0.58, 0.12, 0.025);
+      const shirtStripeMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
       function createCharacter({ torsoColor, legColor, skinColor = "#f5d0a9", accessory = "none", accessoryColor = 0x1e293b, tired = false, carryColor = null, hairColor = null, name = "" }) {
         const group = new THREE.Group();
+        group.name = name ? name + " character" : "character";
 
         // Legs (pivot at hip y = 1.0)
         const leftLegPivot = new THREE.Group();
@@ -1651,6 +1873,11 @@
         // Torso
         const torso = makeBox(0.96, 1.05, 0.52, torsoColor);
         torso.position.y = 1.525;
+        const shirtStripe = new THREE.Mesh(shirtStripeGeo, shirtStripeMat);
+        shirtStripe.position.set(0, 0.18, 0.27);
+        shirtStripe.castShadow = false;
+        shirtStripe.receiveShadow = false;
+        torso.add(shirtStripe);
         group.add(torso);
 
         // Arms (pivot at shoulder y = 1.98)
@@ -1685,9 +1912,9 @@
         // Accessories
         if (accessory === "cap") {
           const crown = makeBox(0.84, 0.24, 0.84, accessoryColor);
-          crown.position.y = 0.86;
+          crown.position.y = 0.93;
           const visor = makeBox(0.84, 0.1, 0.42, accessoryColor);
-          visor.position.set(0, 0.76, 0.52);
+          visor.position.set(0, 0.88, 0.52);
           headPivot.add(crown, visor);
         } else if (accessory === "glasses") {
           const glassL = makeBox(0.28, 0.22, 0.08, accessoryColor, false, false);
@@ -1703,7 +1930,7 @@
           group.add(pack);
         }
 
-        if (hairColor !== null) {
+        if (hairColor !== null && accessory !== "cap") {
           const hairTop = makeBox(0.82, 0.2, 0.82, hairColor);
           hairTop.position.y = 0.82;
           const hairBack = makeBox(0.82, 0.56, 0.16, hairColor);
@@ -1720,7 +1947,7 @@
           group.add(carryProp);
         }
 
-        if (name) group.add(makeNameTag(name));
+        if (name) group.add(makeNameTag(name, name === "Azka" ? 3.9 : 3.45));
         scene.add(group);
 
         return {
@@ -1737,6 +1964,7 @@
           moving: false,
           walkSpeed: 4.5,
           carrying: false,
+          seated: false,
           slouch: tired ? 0.16 : 0,
           phase: Math.random() * Math.PI * 2
         };
@@ -1869,24 +2097,24 @@
       const CAMERA_PRESETS = {
         standby:          { pos: [0, 5.2, 13.5],    look: [0, 1.6, 0] },
         plazaMedium:      { pos: [1.5, 3.6, 10.5],  look: [0, 1.8, 1.5] },
-        playerDeadpan:    { pos: [0.3, 2.9, 5.4],   look: [0, 2.7, 2.0] },
-        townOverview:     { pos: [6, 14, 24],       look: [0, 2.0, -8] },
-        shotTower:        { pos: [-8, 8.5, 4],      look: [-16, 10.5, -14] },
-        shotBridge:       { pos: [11, 6.5, 8],      look: [20, 0.8, -3] },
-        shotTraffic:      { pos: [6.5, 5.2, -3.2],  look: [6.5, 4.6, -10.5] },
+        playerDeadpan:    { pos: [0.3, 3.8, 5.4],   look: [0, 2.6, 2.0] },
+        townOverview:     { pos: [8, 22, 34],       look: [-8, 14, -8] },
+        shotTower:        { pos: [-3, 16, 28],      look: [-16, 11.25, -14] },
+        shotBridge:       { pos: [9, 6.5, 8],       look: [16.8, 1.3, -3] },
+        shotTraffic:      { pos: [15.5, 6.6, -10.5], look: [15.5, 3.4, -22] },
         townWidePullback: { pos: [4, 18, 28],       look: [2, 3.0, -10] },
         plazaWide:        { pos: [0, 5.8, 14.5],    look: [0, 1.6, 0] },
         teamOverhead:     { pos: [0, 13.5, 8.5],    look: [0, 0.8, 0] },
-        orbitPM:          { pos: [0, 3.2, 7.2],     look: [0, 1.8, 2.0], orbit: true },
+        orbitPM:          { pos: [0, 4.0, 11],      look: [0, 1.5, 2.0], orbit: true },
         voteFront:        { pos: [0, 3.6, 14.5],    look: [0, 2.8, 0] },
-        voteFrontClose:   { pos: [0, 3.8, 12.8],    look: [0, 3.2, 0] },
-        plazaToStudent:   { pos: [-3.8, 4.0, 13.5], look: [-7.2, 1.6, 7.5] },
-        studentWide:      { pos: [-3.2, 4.8, 15.2], look: [-6.5, 1.6, 6.8] },
-        towerStairs:      { pos: [-7.5, 5.6, 4.2],  look: [-15.8, 3.6, -9.5] },
-        towerStairsAlign: { pos: [-6.0, 6.4, 7.2],  look: [-14.0, 2.8, -6.5] },
-        towerStairsWide:  { pos: [-4.0, 7.6, 10.5], look: [-14.0, 3.5, -8.5] },
-        talkTwoShot:      { pos: [0, 2.6, 7.4],     look: [0, 1.9, 1.5] },
-        signShot:         { pos: [5.0, 3.4, 6.8],   look: [6.2, 3.4, -3.2] },
+        voteFrontClose:   { pos: [0, 4.0, 14.2],    look: [0, 3.2, 0] },
+        plazaToStudent:   { pos: [0, 5.6, 15],       look: [-9.5, 2.2, 8.2] },
+        studentWide:      { pos: [0, 6.2, 17],       look: [-9.5, 2.2, 8.2] },
+        towerStairs:      { pos: [-2, 8.5, 12],     look: [-16, 4.2, -8] },
+        towerStairsAlign: { pos: [-3, 8.5, 13],     look: [-15, 4.2, -7] },
+        towerStairsWide:  { pos: [-4, 9.5, 17],     look: [-16, 5.0, -8] },
+        talkTwoShot:      { pos: [0, 5.3, 10],      look: [0, 1.5, 1.5] },
+        signShot:         { pos: [8, 3.6, 6.8],     look: [9, 3.5, -6.8] },
         endShot:          { pos: [31, 4.4, 7.2],    look: [31, 2.0, -3.0] },
         gdgocWelcomeView: { pos: [25.5, 4.8, 7.2],  look: [35.5, 2.2, -4.5] },
         gdgocAgileView:   { pos: [29.0, 5.4, 7.5],  look: [37.5, 3.4, -7.0] },
@@ -1894,6 +2122,253 @@
       };
 
       const TEAM_IDS = ["player", "lia", "wahid", "indra", "serlin"];
+      const CAMERA_SCENES = {
+        standby: "standby",
+        plazaMedium: "standby",
+        playerDeadpan: "standby",
+        townOverview: "townOverview",
+        shotTower: "buildStairs",
+        shotBridge: "bridgeIncomplete",
+        shotTraffic: "teamWalkIn",
+        townWidePullback: "teamWalkIn",
+        plazaWide: "freezeOrbit",
+        teamOverhead: "freezeOrbit",
+        orbitPM: "freezeOrbit",
+        voteFront: "voteStage",
+        voteFrontClose: "voteStage",
+        plazaToStudent: "ignoredStudent",
+        studentWide: "ignoredStudent",
+        towerStairs: "buildStairs",
+        towerStairsAlign: "buildStairs",
+        towerStairsWide: "buildStairs",
+        talkTwoShot: "punchlineTalk",
+        signShot: "coldOpen",
+        endShot: "badgePass",
+        gdgocWelcomeView: "gdgocOnboarding",
+        gdgocAgileView: "gdgocOnboarding",
+        bridgeToolsView: "gdgocOnboarding"
+      };
+      const CAMERA_SUBJECTS = {
+        standby: [chars.player.group],
+        plazaMedium: [chars.player.group],
+        playerDeadpan: [chars.player.headPivot],
+        townOverview: [towerGroup],
+        shotTower: [towerGroup],
+        shotBridge: [bridgeHalf1],
+        shotTraffic: [trafficGroup],
+        townWidePullback: [chars.player.group],
+        plazaWide: TEAM_IDS.map(id => chars[id].group),
+        teamOverhead: TEAM_IDS.map(id => chars[id].group),
+        orbitPM: [chars.player.group],
+        voteFront: voteCards.map(card => card.group),
+        voteFrontClose: voteCards.map(card => card.group),
+        plazaToStudent: [chars.niko.group, chars.bintang.group],
+        studentWide: [chars.niko.group, chars.bintang.group],
+        towerStairs: stairBlocks.map(block => block.group),
+        towerStairsAlign: stairBlocks.map(block => block.group),
+        towerStairsWide: stairBlocks.map(block => block.group),
+        talkTwoShot: [chars.player.group, chars.lia.group],
+        signShot: [signGroup],
+        endShot: TEAM_IDS.map(id => chars[id].group),
+        gdgocWelcomeView: [gdgocGroup],
+        gdgocAgileView: [gdgocGroup].concat(agileBlocks.map(block => block.group)),
+        bridgeToolsView: toolCrates.map(crate => crate.group)
+      };
+
+      function cameraAuditPose(name, subjects, followSample) {
+        applyCameraLandmarks(name);
+        if (name.indexOf("face:") === 0) {
+          const parts = name.split(":");
+          camState.follow = { type: "face", id: parts[1], tight: parts[2] === "tight" };
+          computeFollow();
+          camState.pos.copy(camState.targetPos);
+          camState.look.copy(camState.targetLook);
+        } else if (name === "followTeam") {
+          camState.follow = { type: "team" };
+          if (followSample !== undefined) {
+            const start = [13.5, 11.8, 11.8, 10.2, 10.2];
+            const end = [32.8, 31, 31, 29.4, 29.4];
+            TEAM_IDS.forEach((id, idx) => {
+              const c = chars[id];
+              c.group.position.x = start[idx] + (end[idx] - start[idx]) * followSample;
+              c.group.position.z = (idx === 0 ? -3 : (idx % 2 ? -3.9 : -2.1));
+              c.group.position.y = groundHeightAt(c.group.position.x, c.group.position.z);
+            });
+          }
+          computeFollow();
+          camState.pos.copy(camState.targetPos);
+          camState.look.copy(camState.targetLook);
+        } else {
+          const preset = CAMERA_PRESETS[name];
+          camState.follow = null;
+          if (preset.orbit) {
+            const angle = followSample === undefined ? 0.2 : followSample;
+            camState.pos.set(Math.sin(angle) * 9.0, 4.0, 2 + Math.cos(angle) * 9.0);
+          } else {
+            camState.pos.set(preset.pos[0], preset.pos[1], preset.pos[2]);
+          }
+          camState.look.set(preset.look[0], preset.look[1], preset.look[2]);
+        }
+
+        camera.position.copy(camState.pos);
+        camera.lookAt(camState.look);
+        camera.updateMatrixWorld(true);
+        scene.updateMatrixWorld(true);
+
+        const viewProjection = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+        const frustum = new THREE.Frustum().setFromProjectionMatrix(viewProjection);
+        const targetNdc = camState.look.clone().project(camera);
+        const failures = [];
+        if (!frustum.containsPoint(camState.look) || Math.abs(targetNdc.x) > 1 || Math.abs(targetNdc.y) > 1) {
+          failures.push("look target outside frustum");
+        }
+
+        const cameraPosition = camera.position;
+        const meshList = [];
+        scene.traverse(object => {
+          if (!object.isMesh || !object.geometry) return;
+          if (!object.geometry.boundingBox) object.geometry.computeBoundingBox();
+          let visible = object;
+          while (visible && visible !== scene) {
+            if (!visible.visible) return;
+            visible = visible.parent;
+          }
+          const bounds = object.geometry.boundingBox.clone().applyMatrix4(object.matrixWorld);
+          if (bounds.containsPoint(cameraPosition)) meshList.push(object);
+        });
+        if (meshList.length) failures.push("camera inside mesh bounds at " +
+          meshList.map(mesh => [mesh.position.x, mesh.position.y, mesh.position.z].map(value => value.toFixed(1)).join(",")).join(" | "));
+
+        const subjectBounds = new THREE.Box3();
+        const subjectMeshes = new Set();
+        subjects.forEach(root => {
+          root.traverse(object => subjectMeshes.add(object));
+          const bounds = new THREE.Box3().setFromObject(root);
+          if (!bounds.isEmpty()) subjectBounds.union(bounds);
+        });
+        if (subjectBounds.isEmpty()) {
+          failures.push("subject has no visible bounds");
+        } else {
+          const corners = [];
+          for (let x = 0; x < 2; x++) {
+            for (let y = 0; y < 2; y++) {
+              for (let z = 0; z < 2; z++) {
+                corners.push(new THREE.Vector3(
+                  x ? subjectBounds.max.x : subjectBounds.min.x,
+                  y ? subjectBounds.max.y : subjectBounds.min.y,
+                  z ? subjectBounds.max.z : subjectBounds.min.z
+                ).applyMatrix4(viewProjection));
+              }
+            }
+          }
+          const outside = corners.filter(point => point.z < -1 || point.z > 1 || Math.abs(point.x) > 1 || Math.abs(point.y) > 1);
+          if (outside.length) {
+            failures.push("subject outside frustum (" + outside.length + " corners; ndc " +
+              outside.map(point => [point.x, point.y, point.z].map(value => value.toFixed(2)).join(",")).join(" | ") + ")");
+          }
+          const maxScreenY = Math.max.apply(null, corners.map(point => (1 - point.y) / 2));
+          if (maxScreenY > 0.8) failures.push("subject behind caption area (screen y " + maxScreenY.toFixed(2) + ")");
+
+          const subjectPoints = [];
+          subjects.forEach(root => {
+            const bounds = new THREE.Box3().setFromObject(root);
+            if (bounds.isEmpty()) return;
+            const center = bounds.getCenter(new THREE.Vector3());
+            subjectPoints.push(center);
+            subjectPoints.push(new THREE.Vector3(center.x, bounds.min.y + (bounds.max.y - bounds.min.y) * 0.75, center.z));
+          });
+          for (let i = 0; i < subjectPoints.length; i++) {
+            const direction = subjectPoints[i].clone().sub(cameraPosition);
+            const distance = direction.length();
+            direction.normalize();
+            const raycaster = new THREE.Raycaster(cameraPosition, direction, 0, distance - 0.25);
+            raycaster.camera = camera;
+            const intersections = raycaster.intersectObjects(scene.children, true);
+            const obstruction = intersections.find(hit => !subjectMeshes.has(hit.object) && !hit.object.isSprite);
+            if (obstruction) {
+              const worldPosition = obstruction.object.getWorldPosition(new THREE.Vector3());
+              const hitPoint = obstruction.point;
+              let owner = obstruction.object;
+              while (owner.parent && owner.parent !== scene) owner = owner.parent;
+              const ownerIndex = scene.children.indexOf(owner);
+              failures.push("occluded by " +
+                [owner.name || owner.type, "root " + ownerIndex + " at " + owner.position.toArray().map(value => value.toFixed(1)).join(","),
+                  obstruction.object.name || obstruction.object.type, obstruction.distance.toFixed(2),
+                  "world " + worldPosition.toArray().map(value => value.toFixed(1)).join(","),
+                  "hit " + hitPoint.toArray().map(value => value.toFixed(1)).join(",")].join(" at "));
+              break;
+            }
+          }
+        }
+        const label = followSample === undefined ? name :
+          name === "orbitPM" ? name + " " + Math.round(followSample * 100 / (Math.PI * 2)) + "%" :
+            name + " " + Math.round(followSample * 100) + "%";
+        return { shot: label, failures };
+      }
+
+      function runCameraAudit() {
+        const results = [];
+        Object.keys(CAMERA_PRESETS).forEach(name => {
+          setupBeatState(CAMERA_SCENES[name]);
+          if (name.indexOf("towerStairs") === 0) {
+            stairBlocks.forEach(block => {
+              block.group.visible = true;
+              block.group.position.y = block.targetY;
+            });
+          }
+          if (name.indexOf("gdgoc") === 0) {
+            gdgocGroup.visible = true;
+            gdgocGroup.position.y = gdgocBaseY;
+          }
+          if (name === "gdgocAgileView") {
+            agileBlocks.forEach(block => {
+              block.group.visible = true;
+              block.group.position.y = block.targetY;
+            });
+          }
+          if (name === "bridgeToolsView") {
+            toolCrates.forEach(crate => {
+              crate.group.visible = true;
+              crate.group.position.y = crate.targetY;
+            });
+          }
+          const subjects = CAMERA_SUBJECTS[name];
+          subjects.forEach(root => { root.visible = true; });
+          if (name === "orbitPM") {
+            [0, Math.PI / 2, Math.PI, Math.PI * 1.5].forEach(angle => {
+              results.push(cameraAuditPose(name, subjects, angle));
+            });
+          } else {
+            results.push(cameraAuditPose(name, subjects));
+          }
+        });
+
+        TEAM_IDS.concat(["niko", "bintang"]).forEach(id => {
+          setupBeatState(id === "niko" || id === "bintang" ? "ignoredStudent" : "teamWalkIn");
+          if (TEAM_IDS.indexOf(id) !== -1) {
+            [["lia", -4.6, 1.2], ["wahid", -1.8, -1.6], ["indra", 1.8, -1.6], ["serlin", 4.6, 1.2]].forEach(([teamId, x, z]) => {
+              placeChar(chars[teamId], x, z, faceAt(x, z, 0, 2), true);
+            });
+          }
+          const character = chars[id];
+          const name = "face:" + id;
+          results.push(cameraAuditPose(name, [character.headPivot]));
+          results.push(cameraAuditPose(name + ":tight", [character.headPivot]));
+        });
+
+        setupBeatState("closingBridge");
+        [0, 0.5, 1].forEach(sample => {
+          results.push(cameraAuditPose("followTeam", TEAM_IDS.map(id => chars[id].group), sample));
+        });
+
+        const failures = results.filter(result => result.failures.length);
+        window.__cameraAuditResults = results;
+        console.table(failures.map(result => ({ shot: result.shot, failures: result.failures.join("; ") })));
+        console.log("Camera audit:", results.length, "checks,", failures.length, "failures");
+        setupBeatState("standby");
+        setCamera("standby", true);
+        return failures;
+      }
 
       function computeFollow() {
         const f = camState.follow;
@@ -1908,9 +2383,11 @@
           const len = Math.hypot(dx, dz) || 1;
           dx /= len;
           dz /= len;
-          const d = f.tight ? 2.9 : 3.8;
-          camState.targetPos.set(p.x + dx * d + dz * 0.7, 2.7, p.z + dz * d - dx * 0.7);
-          camState.targetLook.set(p.x, 2.4, p.z);
+          const d = f.tight ? 4.2 : 5.1;
+          const sideOffset = TEAM_IDS.indexOf(f.id) !== -1 ?
+            Math.sign(p.x - chars.player.group.position.x) * 2.2 : 0;
+          camState.targetPos.set(p.x + dx * d + dz * 0.7 + sideOffset, p.y + 3.2, p.z + dz * d - dx * 0.7);
+          camState.targetLook.set(p.x, p.y + 2.35, p.z);
         } else if (f.type === "team") {
           let x = 0;
           let z = 0;
@@ -1920,9 +2397,20 @@
           });
           x /= TEAM_IDS.length;
           z /= TEAM_IDS.length;
-          camState.targetPos.set(x - 1.0, 4.4, z + 8.6);
-          camState.targetLook.set(x + 2.2, 1.8, z);
+          camState.targetPos.set(x, 5.6, z + 9.5);
+          camState.targetLook.set(x, 1.6, z);
         }
+      }
+
+      function applyCameraLandmarks(name) {
+        const towerShots = [
+          "townOverview", "shotTower", "townWidePullback",
+          "towerStairs", "towerStairsAlign", "towerStairsWide"
+        ];
+        towerGroup.visible = towerShots.indexOf(name) !== -1;
+        signGroup.visible = name === "signShot";
+        trafficGroup.visible = name === "shotTraffic";
+        waterEdge.visible = name === "shotBridge";
       }
 
       function setCamera(name, snap = false) {
@@ -1944,6 +2432,7 @@
           camState.targetPos.set(preset.pos[0], preset.pos[1], preset.pos[2]);
           camState.targetLook.set(preset.look[0], preset.look[1], preset.look[2]);
         }
+        applyCameraLandmarks(name);
         // Long moves cut instead of sweeping through buildings
         if (camState.targetPos.distanceTo(camState.pos) > 9) snap = true;
         if (snap) {
@@ -1959,22 +2448,36 @@
       let activeSpeakerId = null;
 
       function placeChar(c, x, z, rotY, carrying = false) {
-        c.group.position.set(x, 0, z);
+        c.group.position.set(x, groundHeightAt(x, z), z);
         c.group.rotation.y = rotY;
-        c.targetPos.set(x, 0, z);
+        c.targetPos.set(x, c.group.position.y, z);
         c.targetRotY = rotY;
         c.moving = false;
         c.carrying = carrying;
+        c.seated = false;
         if (c.carryProp) c.carryProp.visible = carrying;
         c.leftArmPivot.rotation.set(carrying ? -0.95 : 0, 0, 0);
         c.rightArmPivot.rotation.set(carrying ? -0.95 : 0, 0, 0);
+        c.leftLegPivot.position.y = 1.0;
+        c.rightLegPivot.position.y = 1.0;
         c.leftLegPivot.rotation.set(0, 0, 0);
         c.rightLegPivot.rotation.set(0, 0, 0);
         c.headPivot.rotation.set(c.slouch, 0, 0);
+        c.torso.rotation.set(0, 0, 0);
+      }
+
+      function seatChar(c, x, z, rotY) {
+        placeChar(c, x, z, rotY, false);
+        c.seated = true;
+        c.leftLegPivot.position.y = 1.1;
+        c.rightLegPivot.position.y = 1.1;
+        c.leftLegPivot.rotation.x = -Math.PI / 2;
+        c.rightLegPivot.rotation.x = -Math.PI / 2;
+        c.torso.rotation.x = 0.06;
       }
 
       function moveChar(c, x, z, rotY, speed = 4.5) {
-        c.targetPos.set(x, 0, z);
+        c.targetPos.set(x, groundHeightAt(x, z), z);
         c.targetRotY = rotY;
         c.walkSpeed = speed;
         c.moving = true;
@@ -1997,10 +2500,13 @@
       function setupBeatState(preset) {
         worldFrozen = false;
         activeSpeakerId = null;
+        Object.values(chars).forEach(c => { c.group.visible = true; });
+        chars.niko.group.visible = false;
+        chars.bintang.group.visible = false;
 
         // The two residents are always on the bench side of the plaza
-        placeChar(chars.niko, -7.8, 8.4, 0.5, false);
-        placeChar(chars.bintang, -5.8, 8.9, -0.35, false);
+        seatChar(chars.niko, -10.5, 8.2, 0);
+        seatChar(chars.bintang, -8.5, 8.2, 0);
 
         voteCards.forEach(vc => {
           vc.group.visible = false;
@@ -2027,8 +2533,8 @@
           tc.group.position.y = -2.5;
         });
         gdgocGroup.visible = false;
-        gdgocAnim = { active: false, y: -5.0, targetY: 0 };
-        gdgocGroup.position.y = -5.0;
+        gdgocAnim = { active: false, y: gdgocStartY, targetY: gdgocBaseY };
+        gdgocGroup.position.y = gdgocStartY;
         agileSpawning = false;
         agileSpawnElapsed = 0;
         agileBlocks.forEach(ab => {
@@ -2091,6 +2597,14 @@
             farCorners();
             break;
 
+          case "townOverview":
+            Object.values(chars).forEach(c => { c.group.visible = false; });
+            break;
+
+          case "bridgeIncomplete":
+            Object.values(chars).forEach(c => { c.group.visible = false; });
+            break;
+
           case "teamWalkIn":
             giveBadge(chars.player, true);
             put(chars.player, 0, 2);
@@ -2123,16 +2637,23 @@
           case "ignoredStudent":
             giveBadge(chars.player, true);
             lineUp();
+            ["lia", "wahid", "indra", "serlin"].forEach(id => {
+              chars[id].group.visible = false;
+            });
+            chars.niko.group.visible = true;
+            chars.bintang.group.visible = true;
             break;
 
           case "buildStairs":
             giveBadge(chars.player, true);
-            put(chars.player, -10.5, -1.5, -16, -11);
+            put(chars.player, -11.5, 2, -16, -11);
             // Teammates start facing random directions, then line up when block 3 lands
-            placeChar(chars.lia, -12.5, -0.5, -Math.PI * 0.5, false);
-            placeChar(chars.wahid, -9.0, -0.2, 0.4, false);
-            placeChar(chars.indra, -7.2, -1.8, Math.PI * 0.35, false);
-            placeChar(chars.serlin, -14.2, -1.6, 0.2, false);
+            placeChar(chars.lia, -22.8, -0.5, -Math.PI * 0.5, false);
+            placeChar(chars.wahid, -20.5, -3.0, 0.4, false);
+            placeChar(chars.indra, -10.5, -3.8, Math.PI * 0.35, false);
+            placeChar(chars.serlin, -23.0, -4.0, 0.2, false);
+            chars.niko.group.visible = false;
+            chars.bintang.group.visible = false;
             break;
 
           case "punchlineTalk":
@@ -2184,7 +2705,7 @@
             break;
 
           case "azkaToBench":
-            moveChar(chars.player, -5.2, 6.6, faceAt(-5.2, 6.6, -7.8, 8.4), 3.4);
+            moveChar(chars.player, -5.2, 6.6, faceAt(-5.2, 6.6, -9.5, 8.2), 3.4);
             break;
 
           case "flipSign":
@@ -2257,8 +2778,8 @@
 
           case "showGDGOC":
             gdgocGroup.visible = true;
-            gdgocAnim = { active: true, y: -5.0, targetY: 0 };
-            gdgocGroup.position.y = -5.0;
+            gdgocAnim = { active: true, y: gdgocStartY, targetY: gdgocBaseY };
+            gdgocGroup.position.y = gdgocStartY;
             SoundFX.playVote(520);
             break;
 
@@ -2435,7 +2956,7 @@
             if (dist < 0.08) {
               c.group.position.x = c.targetPos.x;
               c.group.position.z = c.targetPos.z;
-              c.group.position.y = 0;
+              c.group.position.y = c.targetPos.y;
               c.moving = false;
             } else {
               const step = Math.min(dist, c.walkSpeed * dt);
@@ -2451,13 +2972,17 @@
                 c.leftArmPivot.rotation.x = -swing * 0.85;
                 c.rightArmPivot.rotation.x = swing * 0.85;
               }
-              c.group.position.y = Math.abs(Math.sin(elapsed * 9.5 + c.phase)) * 0.08;
+              c.group.position.y = groundHeightAt(c.group.position.x, c.group.position.z) +
+                Math.abs(Math.sin(elapsed * 9.5 + c.phase)) * 0.08;
             }
           } else {
             // Return limbs to rest + gentle breathing
-            c.group.position.y += (0 - c.group.position.y) * Math.min(1, dt * 10);
-            c.leftLegPivot.rotation.x *= Math.max(0, 1 - dt * 10);
-            c.rightLegPivot.rotation.x *= Math.max(0, 1 - dt * 10);
+            const restY = groundHeightAt(c.group.position.x, c.group.position.z);
+            c.group.position.y += (restY - c.group.position.y) * Math.min(1, dt * 10);
+            if (!c.seated) {
+              c.leftLegPivot.rotation.x *= Math.max(0, 1 - dt * 10);
+              c.rightLegPivot.rotation.x *= Math.max(0, 1 - dt * 10);
+            }
 
             const restArm = c.carrying ? -0.95 : Math.sin(elapsed * 2.0 + c.phase) * 0.03;
             c.leftArmPivot.rotation.x += (restArm - c.leftArmPivot.rotation.x) * Math.min(1, dt * 8);
@@ -2479,10 +3004,10 @@
         if (camState.follow) computeFollow();
         if (camState.orbit) {
           camState.orbitAngle += dt * 0.36;
-          const radius = 6.2;
+          const radius = 9.0;
           const cx = Math.sin(camState.orbitAngle) * radius;
           const cz = 2.0 + Math.cos(camState.orbitAngle) * radius;
-          camState.pos.lerp(new THREE.Vector3(cx, 3.3, cz), Math.min(1, dt * 4));
+          camState.pos.lerp(new THREE.Vector3(cx, 4.0, cz), Math.min(1, dt * 4));
           camState.look.lerp(camState.targetLook, Math.min(1, dt * 4));
           camera.position.copy(camState.pos);
           camera.lookAt(camState.look);
@@ -2512,6 +3037,31 @@
 
       applyFrame();
       setupBeatState("standby");
+      if (new URLSearchParams(window.location.search).has("debug")) {
+        runCameraAudit();
+        window.__debugSetCamera = function (name) {
+          if (CAMERA_SCENES[name]) setupBeatState(CAMERA_SCENES[name]);
+          if (name.indexOf("towerStairs") === 0) {
+            stairBlocks.forEach(block => {
+              block.group.visible = true;
+              block.group.position.y = block.targetY;
+            });
+          }
+          if (name.indexOf("gdgoc") === 0) {
+            gdgocGroup.visible = true;
+            gdgocGroup.position.y = gdgocBaseY;
+          }
+          if (name === "gdgocAgileView") agileBlocks.forEach(block => {
+            block.group.visible = true;
+            block.group.position.y = block.targetY;
+          });
+          if (name === "bridgeToolsView") toolCrates.forEach(crate => {
+            crate.group.visible = true;
+            crate.group.position.y = crate.targetY;
+          });
+          setCamera(name, true);
+        };
+      }
 
       return {
         setupBeatState,
